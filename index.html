@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ronola Portal</title>
+  <style>
+    :root { --bg:#0f1218; --card:#181d27; --accent:#4f8cff; --text:#eef2f7; --muted:#9aa6b8; }
+    * { box-sizing:border-box; font-family:system-ui,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:14px 18px; background:var(--card); border-bottom:1px solid #283040; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    button, input, select { padding:8px 12px; border-radius:8px; border:1px solid #323c52; background:#12161f; color:var(--text); }
+    button { background:var(--accent); border:none; font-weight:600; cursor:pointer; }
+    button.sec { background:#273042; }
+    main { max-width:1100px; margin:18px auto; padding:0 16px; display:grid; gap:16px; }
+    .panel { background:var(--card); border:1px solid #283040; border-radius:12px; padding:16px; }
+    .r6-stage { display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px; background:#10141c; border-radius:10px; width:170px; }
+    .r6-head { width:44px; height:44px; border-radius:8px; background:#f2c6a0; }
+    .r6-torso { width:72px; height:76px; border-radius:8px; background:#3b6998; }
+    .r6-arms { display:flex; gap:6px; margin-top:-76px; }
+    .r6-arm { width:26px; height:76px; border-radius:8px; background:#f2c6a0; }
+    .r6-legs { display:flex; gap:8px; margin-top:6px; }
+    .r6-leg { width:32px; height:74px; border-radius:8px; background:#2f3a4a; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
+    .game { background:#12161f; border:1px solid #262f40; border-radius:10px; padding:12px; display:grid; gap:8px; }
+    canvas { width:100%; max-width:640px; height:280px; background:#090c11; border-radius:10px; display:block; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>RONOLA</strong>
+    <div class="row">
+      <input id="userInput" placeholder="Nama akun..." />
+      <button class="sec" onclick="loginUser()">Masuk / Daftar</button>
+      <span id="rcBadge">RC: 500</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel row" style="justify-content:space-between;">
+      <div>
+        <h3 id="welcomeText" style="margin:0 0 6px;">Tamu</h3>
+        <div class="row">
+          <button onclick="buyItem('jaket', 100)">Jaket Neon (100 RC)</button>
+          <button onclick="buyItem('celana', 120)">Celana Cyber (120 RC)</button>
+          <button onclick="buyItem('kulit', 80)">Kulit Emas (80 RC)</button>
+          <button class="sec" onclick="claimBonus()">Bonus +50 RC</button>
+        </div>
+      </div>
+      <div class="r6-stage">
+        <div id="r6Head" class="r6-head"></div>
+        <div class="r6-arms">
+          <div id="r6ArmL" class="r6-arm"></div>
+          <div id="r6Torso" class="r6-torso"></div>
+          <div id="r6ArmR" class="r6-arm"></div>
+        </div>
+        <div class="r6-legs">
+          <div id="r6LegL" class="r6-leg"></div>
+          <div id="r6LegR" class="r6-leg"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h3 id="activeGameTitle" style="margin:0;">Pilih Game</h3>
+        <div class="row">
+          <input id="searchGame" placeholder="Cari dari 5.000 game..." oninput="renderGames()" />
+          <button class="sec" onclick="playRandom()">Main Acak</button>
+        </div>
+      </div>
+      <canvas id="gameCanvas" width="640" height="280"></canvas>
+    </section>
+
+    <section class="panel">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <strong>Katalog (5.000 Game)</strong>
+        <div class="row">
+          <button class="sec" onclick="prevPage()">Prev</button>
+          <span id="pageInfo">Hal 1</span>
+          <button class="sec" onclick="nextPage()">Next</button>
+        </div>
+      </div>
+      <div id="gameGrid" class="grid"></div>
+    </section>
+  </main>
+
+  <script>
+    const TOTAL_GAMES = 5000;
+    const PER_PAGE = 12;
+    let page = 0;
+    let state = JSON.parse(localStorage.getItem('ronola_state') || 'null') || {
+      username: 'Tamu', rc: 500, owned: [], torso: '#3b6998', legs: '#2f3a4a', skin: '#f2c6a0'
+    };
+    let loopId = null;
+
+    function saveState() {
+      localStorage.setItem('ronola_state', JSON.stringify(state));
+      renderProfile();
+    }
+    function loginUser() {
+      const name = document.getElementById('userInput').value.trim();
+      if (name) state.username = name;
+      saveState();
+    }
+    function claimBonus() { state.rc += 50; saveState(); }
+    function buyItem(item, cost) {
+      if (!state.owned.includes(item)) {
+        if (state.rc < cost) return alert('RC kurang');
+        state.rc -= cost;
+        state.owned.push(item);
+      }
+      if (item === 'jaket') state.torso = '#ff3b8d';
+      if (item === 'celana') state.legs = '#00d4ff';
+      if (item === 'kulit') state.skin = '#ffd166';
+      saveState();
+    }
+    function renderProfile() {
+      document.getElementById('welcomeText').textContent = `Akun: ${state.username}`;
+      document.getElementById('rcBadge').textContent = `RC: ${state.rc}`;
+      document.getElementById('r6Head').style.background = state.skin;
+      document.getElementById('r6ArmL').style.background = state.skin;
+      document.getElementById('r6ArmR').style.background = state.skin;
+      document.getElementById('r6Torso').style.background = state.torso;
+      document.getElementById('r6LegL').style.background = state.legs;
+      document.getElementById('r6LegR').style.background = state.legs;
+    }
+    function getFilteredIds() {
+      const q = document.getElementById('searchGame').value.trim().toLowerCase();
+      const ids = [];
+      for (let i = 1; i <= TOTAL_GAMES; i++) {
+        const title = `ronola game #${i}`;
+        if (!q || title.includes(q) || String(i).includes(q)) ids.push(i);
+      }
+      return ids;
+    }
+    function renderGames() {
+      const ids = getFilteredIds();
+      const maxPage = Math.max(0, Math.ceil(ids.length / PER_PAGE) - 1);
+      page = Math.min(page, maxPage);
+      const slice = ids.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
+      document.getElementById('pageInfo').textContent = `Hal ${page + 1} / ${maxPage + 1}`;
+      const grid = document.getElementById('gameGrid');
+      grid.innerHTML = slice.map(id => `
+        <div class="game">
+          <strong>Ronola Game #${id}</strong>
+          <small style="color:var(--muted)">Mode Arcade • +10 RC</small>
+          <button onclick="launchGame(${id})">Mainkan</button>
+        </div>
+      `).join('');
+    }
+    function prevPage() { if (page > 0) { page--; renderGames(); } }
+    function nextPage() { page++; renderGames(); }
+    function playRandom() { launchGame(Math.floor(Math.random() * TOTAL_GAMES) + 1); }
+    function launchGame(id) {
+      cancelAnimationFrame(loopId);
+      document.getElementById('activeGameTitle').textContent = `Sedang Main: Ronola Game #${id}`;
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      let x = 40, y = 120, vx = 2 + (id % 4), vy = 1.5 + (id % 3), score = 0, rewarded = false;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        x += vx; y += vy;
+        if (x < 16 || x > canvas.width - 16) vx *= -1;
+        if (y < 16 || y > canvas.height - 16) vy *= -1;
+        ctx.fillStyle = state.torso;
+        ctx.fillRect(x - 14, y - 14, 28, 28);
+        ctx.fillStyle = '#eef2f7';
+        ctx.fillText(`Seed #${id} | Skor: ${score++}`, 14, 24);
+        if (!rewarded && score > 120) { rewarded = true; state.rc += 10; saveState(); }
+        loopId = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+    renderProfile();
+    renderGames();
+  </script>
+</body>
+</html>
+
+
