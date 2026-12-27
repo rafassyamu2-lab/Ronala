@@ -16,13 +16,14 @@
     button:active { transform:scale(0.96); }
     main { max-width:1120px; margin:14px auto; padding:0 12px; display:grid; gap:14px; }
     .panel { background:var(--card); border:1px solid #283040; border-radius:12px; padding:14px; }
-    #worldBox { position:relative; width:100%; height:440px; border-radius:12px; overflow:hidden; border:1px solid #2c374b; background:#6cb8ff; touch-action:none; }
+    #worldBox { position:relative; width:100%; height:440px; border-radius:12px; overflow:hidden; border:1px solid #2c374b; background:#1b2838; touch-action:none; }
+    #worldBox canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
     .hud { position:absolute; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; pointer-events:none; gap:6px; flex-wrap:wrap; z-index:4; }
-    .pill { background:rgba(15,18,24,.75); backdrop-filter:blur(6px); padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; }
-    #joyZone { position:absolute; bottom:18px; left:18px; width:116px; height:116px; border-radius:50%; background:rgba(255,255,255,0.14); border:2px solid rgba(255,255,255,0.35); touch-action:none; z-index:5; display:flex; align-items:center; justify-content:center; }
-    #joyKnob { width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,0.8); box-shadow:0 4px 12px rgba(0,0,0,0.35); pointer-events:none; transform:translate(0,0); }
-    #jumpBtn { position:absolute; bottom:24px; right:22px; width:82px; height:82px; border-radius:50%; background:rgba(79,140,255,0.85); border:2px solid rgba(255,255,255,0.65); color:#fff; font-weight:800; font-size:14px; z-index:5; box-shadow:0 6px 16px rgba(0,0,0,0.35); }
-    #camHint { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); font-size:11px; color:rgba(255,255,255,0.85); background:rgba(0,0,0,0.45); padding:3px 10px; border-radius:999px; pointer-events:none; z-index:4; }
+    .pill { background:rgba(15,18,24,.82); backdrop-filter:blur(6px); padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; }
+    #joyZone { position:absolute; bottom:18px; left:18px; width:116px; height:116px; border-radius:50%; background:rgba(255,255,255,0.16); border:2px solid rgba(255,255,255,0.4); touch-action:none; z-index:5; display:flex; align-items:center; justify-content:center; }
+    #joyKnob { width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,0.85); box-shadow:0 4px 12px rgba(0,0,0,0.35); pointer-events:none; transform:translate(0,0); }
+    #jumpBtn { position:absolute; bottom:24px; right:22px; width:82px; height:82px; border-radius:50%; background:rgba(79,140,255,0.9); border:2px solid rgba(255,255,255,0.7); color:#fff; font-weight:800; font-size:14px; z-index:5; box-shadow:0 6px 16px rgba(0,0,0,0.35); }
+    #camHint { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); font-size:11px; color:rgba(255,255,255,0.9); background:rgba(0,0,0,0.5); padding:3px 10px; border-radius:999px; pointer-events:none; z-index:4; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
     .game { background:#12161f; border:1px solid #262f40; border-radius:10px; padding:12px; display:grid; gap:8px; }
   </style>
@@ -63,7 +64,7 @@
       </div>
       <div id="worldBox">
         <div class="hud">
-          <div class="pill" id="hudStatus">Skor: 0 | Nyawa: 3</div>
+          <div class="pill" id="hudStatus">Memuat arena...</div>
           <div class="pill" id="hudMode">Evade • Seed #1</div>
         </div>
         <div id="joyZone"><div id="joyKnob"></div></div>
@@ -83,19 +84,24 @@
       <div id="gameGrid" class="grid"></div>
     </section>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+
   <script>
     const TOTAL_GAMES = 5000, PER_PAGE = 12;
     const MODES = [
-      { name: 'Evade Monster', sky: 0x3b4d6b, fog: 0x2a364d, ground: 0x355c47, sun: 0xffd6a5 },
-      { name: 'Sunny Baseplate', sky: 0x6cb8ff, fog: 0x9bd0ff, ground: 0x3da35d, sun: 0xfff3d1 },
-      { name: 'Sunset Obby', sky: 0xff8c69, fog: 0xf4a28c, ground: 0x4b7f52, sun: 0xffd166 },
-      { name: 'Cyber Night', sky: 0x182238, fog: 0x1f2d4d, ground: 0x1f8a70, sun: 0x90e0ef }
+      { name: 'Evade Monster', sky: '#3b4d6b', hexSky: 0x3b4d6b, fog: 0x2a364d, ground: '#355c47', hexGround: 0x355c47, sun: 0xffd6a5 },
+      { name: 'Sunny Baseplate', sky: '#6cb8ff', hexSky: 0x6cb8ff, fog: 0x9bd0ff, ground: '#3da35d', hexGround: 0x3da35d, sun: 0xfff3d1 },
+      { name: 'Sunset Obby', sky: '#ff8c69', hexSky: 0xff8c69, fog: 0xf4a28c, ground: '#4b7f52', hexGround: 0x4b7f52, sun: 0xffd166 },
+      { name: 'Cyber Night', sky: '#182238', hexSky: 0x182238, fog: 0x1f2d4d, ground: '#1f8a70', hexGround: 0x1f8a70, sun: 0x90e0ef }
     ];
     let page = 0, currentId = 1, keys = {};
     let state = JSON.parse(localStorage.getItem('ronola_state') || 'null') || {
       username: 'Tamu', rc: 500, owned: [], torso: '#3b6998', legs: '#2f3a4a', skin: '#f2c6a0'
     };
+
+    const hudStatus = document.getElementById('hudStatus');
+    const hudMode = document.getElementById('hudMode');
+    const box = document.getElementById('worldBox');
+
     function saveState() {
       localStorage.setItem('ronola_state', JSON.stringify(state));
       renderProfile();
@@ -148,22 +154,139 @@
     document.getElementById('randomBtn').onclick = () => { if (typeof window.launchGame === 'function') window.launchGame(Math.floor(Math.random() * TOTAL_GAMES) + 1); };
     renderProfile(); renderGames();
 
-    if (typeof THREE === 'undefined') {
-      document.getElementById('hudStatus').textContent = 'Error: Three.js gagal dimuat';
-    } else {
-      const box = document.getElementById('worldBox');
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(60, Math.max(1, box.clientWidth) / Math.max(1, box.clientHeight), 0.1, 220);
-      let renderer = null;
+    // Shared input state (Joystick + Keyboard + Jump + Camera)
+    const input = { joyX: 0, joyY: 0, camYaw: 0, camPitch: 0.38, jumpQueued: false };
+    const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
+    let joyActive = false, draggingCam = false, lastX = 0, lastY = 0;
+
+    function handleJoy(cx, cy) {
+      const r = joyZone.getBoundingClientRect();
+      let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+      const maxR = r.width * 0.38, dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      input.joyX = dx / maxR; input.joyY = dy / maxR;
+    }
+    joyZone.addEventListener('pointerdown', e => { e.stopPropagation(); joyActive = true; handleJoy(e.clientX, e.clientY); });
+    window.addEventListener('pointermove', e => {
+      if (joyActive) handleJoy(e.clientX, e.clientY);
+      if (draggingCam) {
+        input.camYaw -= (e.clientX - lastX) * 0.008;
+        input.camPitch = Math.max(0.12, Math.min(1.15, input.camPitch + (e.clientY - lastY) * 0.006));
+        lastX = e.clientX; lastY = e.clientY;
+      }
+    });
+    window.addEventListener('pointerup', () => {
+      joyActive = false; draggingCam = false;
+      input.joyX = 0; input.joyY = 0; joyKnob.style.transform = 'translate(0,0)';
+    });
+    box.addEventListener('pointerdown', e => {
+      if (!e.target.closest('#joyZone') && !e.target.closest('#jumpBtn')) {
+        draggingCam = true; lastX = e.clientX; lastY = e.clientY;
+      }
+    });
+    document.getElementById('jumpBtn').addEventListener('pointerdown', e => { e.stopPropagation(); input.jumpQueued = true; });
+    window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.code === 'Space') input.jumpQueued = true; });
+    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+    function start2DFallback(reason) {
+      document.getElementById('camHint').textContent = `Mode 2D Fallback (${reason})`;
+      const cv = document.createElement('canvas');
+      box.appendChild(cv);
+      const ctx = cv.getContext('2d');
+      let score = 0, lives = 3, gameOver = false, rewarded = false;
+      const player = { x: 0, y: 80, vx: 0, vy: 0 };
+      const monster = { x: 0, y: -120 };
+      const bots = [
+        { a: 0.4, r: 75, color: '#ff6b6b' },
+        { a: 2.2, r: 100, color: '#06d6a0' },
+        { a: 4.1, r: 85, color: '#8338ec' }
+      ];
+      const coins = Array.from({ length: 8 }, () => ({ x: (Math.random() - 0.5) * 280, y: (Math.random() - 0.5) * 200 }));
+      function updateHud() {
+        hudStatus.textContent = gameOver ? `Ketangkap! Skor: ${score} (Klik Ulangi)` : `Skor: ${score} | Nyawa: ${lives}`;
+      }
+      window.launchGame = (id) => {
+        currentId = id; const t = themeFor(id);
+        player.x = 0; player.y = 80; monster.x = 0; monster.y = -120;
+        score = 0; lives = 3; gameOver = false; rewarded = false;
+        document.getElementById('activeGameTitle').textContent = `Ronola World #${id} — ${t.name}`;
+        hudMode.textContent = `${t.name} • Seed #${id}`;
+        updateHud();
+      };
+      function resize() {
+        cv.width = Math.max(1, box.clientWidth);
+        cv.height = Math.max(1, box.clientHeight);
+      }
+      window.addEventListener('resize', resize); resize();
+      window.launchGame(1);
+      let t = 0;
+      function loop() {
+        requestAnimationFrame(loop); t += 0.05;
+        const theme = themeFor(currentId);
+        ctx.fillStyle = theme.sky; ctx.fillRect(0, 0, cv.width, cv.height);
+        const cx = cv.width / 2, cy = cv.height / 2;
+        ctx.fillStyle = theme.ground;
+        ctx.beginPath(); ctx.ellipse(cx, cy + 12, Math.min(cx - 24, 340), Math.min(cy - 48, 175), 0, 0, Math.PI * 2); ctx.fill();
+
+        if (!gameOver) {
+          let ix = input.joyX + (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+          let iy = input.joyY + (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
+          const mag = Math.hypot(ix, iy);
+          if (mag > 1) { ix /= mag; iy /= mag; }
+          player.x = Math.max(-240, Math.min(240, player.x + ix * 3.4));
+          player.y = Math.max(-130, Math.min(130, player.y + iy * 2.8));
+          if (input.jumpQueued) { input.jumpQueued = false; }
+
+          const dx = player.x - monster.x, dy = player.y - monster.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const spd = 1.45 + (currentId % 4) * 0.25;
+          monster.x += (dx / dist) * spd; monster.y += (dy / dist) * spd;
+          if (dist < 22) {
+            lives--; monster.x = -player.x * 0.7; monster.y = -player.y * 0.7;
+            if (lives <= 0) gameOver = true; updateHud();
+          }
+          coins.forEach(c => {
+            if (Math.hypot(c.x - player.x, c.y - player.y) < 22) {
+              score += 2; c.x = (Math.random() - 0.5) * 280; c.y = (Math.random() - 0.5) * 200;
+              if (!rewarded && score >= 14) { rewarded = true; state.rc += 15; saveState(); }
+              updateHud();
+            }
+          });
+        }
+
+        coins.forEach(c => {
+          ctx.fillStyle = '#ffd166';
+          ctx.beginPath(); ctx.arc(cx + c.x, cy + c.y + Math.sin(t * 2) * 3, 7, 0, Math.PI * 2); ctx.fill();
+        });
+        bots.forEach((b, i) => {
+          b.a += 0.015 + i * 0.004;
+          ctx.fillStyle = b.color;
+          ctx.fillRect(cx + Math.cos(b.a) * b.r - 9, cy + Math.sin(b.a) * (b.r * 0.55) - 14, 18, 28);
+        });
+        ctx.fillStyle = state.torso;
+        ctx.fillRect(cx + player.x - 11, cy + player.y - 16, 22, 32);
+        ctx.fillStyle = state.skin;
+        ctx.fillRect(cx + player.x - 8, cy + player.y - 28, 16, 12);
+
+        ctx.fillStyle = '#16161d';
+        ctx.fillRect(cx + monster.x - 14, cy + monster.y - 22, 28, 44);
+        ctx.fillStyle = '#ff1e42';
+        ctx.fillRect(cx + monster.x - 8, cy + monster.y - 12, 5, 4);
+        ctx.fillRect(cx + monster.x + 3, cy + monster.y - 12, 5, 4);
+      }
+      loop();
+    }
+
+    function initThree() {
       try {
-        renderer = new THREE.WebGLRenderer({ antialias: true });
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, Math.max(1, box.clientWidth) / Math.max(1, box.clientHeight), 0.1, 220);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(box.clientWidth, box.clientHeight);
         renderer.shadowMap.enabled = true;
         box.appendChild(renderer.domElement);
-      } catch (e) {
-        document.getElementById('hudStatus').textContent = 'WebGL tidak aktif di browser ini';
-      }
-      if (renderer) {
+
         scene.add(new THREE.HemisphereLight(0xffffff, 0x334433, 0.95));
         const dirLight = new THREE.DirectionalLight(0xfff3d1, 1.2);
         dirLight.position.set(18, 30, 16); dirLight.castShadow = true; scene.add(dirLight);
@@ -217,44 +340,23 @@
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e42 });
         const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.3, 0.2), eyeMat); eyeL.position.set(-0.5, 3.6, 0.82);
         const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.3, 0.2), eyeMat); eyeR.position.set(0.5, 3.6, 0.82);
-        monster.add(mBody, eyeL, eyeR); scene.add(monster);
+        mons        monster.add(mBody, eyeL, eyeR); scene.add(monster);
         const coins = [];
         for (let i = 0; i < 8; i++) {
           const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x553300 }));
           c.position.set((Math.random() - 0.5) * 32, 1.4, (Math.random() - 0.5) * 32);
           scene.add(c); coins.push(c);
         }
-        let joyX = 0, joyY = 0, joyActive = false;
-        const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
-        function handleJoy(cx, cy) {
-          const r = joyZone.getBoundingClientRect();
-          let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-          const maxR = r.width * 0.38, dist = Math.hypot(dx, dy);
-          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
-          joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-          joyX = dx / maxR; joyY = dy / maxR;
-        }
-        joyZone.addEventListener('pointerdown', e => { e.stopPropagation(); joyActive = true; handleJoy(e.clientX, e.clientY); });
-        window.addEventListener('pointermove', e => { if (joyActive) handleJoy(e.clientX, e.clientY); });
-        window.addEventListener('pointerup', () => { joyActive = false; joyX = 0; joyY = 0; joyKnob.style.transform = 'translate(0,0)'; });
-        let camYaw = 0, camPitch = 0.38, draggingCam = false, lastX = 0, lastY = 0;
-        box.addEventListener('pointerdown', e => { if (!e.target.closest('#joyZone') && !e.target.closest('#jumpBtn')) { draggingCam = true; lastX = e.clientX; lastY = e.clientY; } });
-        window.addEventListener('pointermove', e => { if (!draggingCam) return; camYaw -= (e.clientX - lastX) * 0.008; camPitch = Math.max(0.12, Math.min(1.15, camPitch + (e.clientY - lastY) * 0.006)); lastX = e.clientX; lastY = e.clientY; });
-        window.addEventListener('pointerup', () => { draggingCam = false; });
         let vy = 0, grounded = true, score = 0, lives = 3, gameOver = false, rewarded = false;
-        function doJump() { if (!gameOver && grounded) { vy = 0.3; grounded = false; } }
-        document.getElementById('jumpBtn').addEventListener('pointerdown', e => { e.stopPropagation(); doJump(); });
-        window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.code === 'Space') doJump(); });
-        window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-        function updateHud() { document.getElementById('hudStatus').textContent = gameOver ? `Ketangkap! Skor: ${score} (Klik Ulangi)` : `Skor: ${score} | Nyawa: ${lives}`; }
+        function updateHud() { hudStatus.textContent = gameOver ? `Ketangkap! Skor: ${score} (Klik Ulangi)` : `Skor: ${score} | Nyawa: ${lives}`; }
         window.launchGame = (id) => {
           currentId = id; const t = themeFor(id);
-          scene.background = new THREE.Color(t.sky); scene.fog = new THREE.FogExp2(t.fog, 0.014);
-          groundMat.color.set(t.ground); dirLight.color.set(t.sun);
+          scene.background = new THREE.Color(t.hexSky); scene.fog = new THREE.FogExp2(t.fog, 0.014);
+          groundMat.color.set(t.hexGround); dirLight.color.set(t.sun);
           player.g.position.set(0, 0, 12); monster.position.set(0, 0, -18);
           vy = 0; grounded = true; score = 0; lives = 3; gameOver = false; rewarded = false;
           document.getElementById('activeGameTitle').textContent = `Ronola World #${id} — ${t.name}`;
-          document.getElementById('hudMode').textContent = `${t.name} • Seed #${id}`;
+          hudMode.textContent = `${t.name} • Seed #${id}`;
           updateHud();
         };
         window.addEventListener('resize', () => {
@@ -265,12 +367,12 @@
         function animate() {
           requestAnimationFrame(animate); t += 0.08;
           if (!gameOver) {
-            let inX = joyX + (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
-            let inY = joyY + (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
+            let inX = input.joyX + (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+            let inY = input.joyY + (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
             const mag = Math.hypot(inX, inY);
             if (mag > 1) { inX /= mag; inY /= mag; }
             if (mag > 0.08) {
-              const sinY = Math.sin(camYaw), cosY = Math.cos(camYaw);
+              const sinY = Math.sin(input.camYaw), cosY = Math.cos(input.camYaw);
               const moveX = inX * cosY + inY * sinY, moveZ = -inX * sinY + inY * cosY;
               player.g.position.x = Math.max(-32, Math.min(32, player.g.position.x + moveX * 0.24));
               player.g.position.z = Math.max(-32, Math.min(32, player.g.position.z + moveZ * 0.24));
@@ -278,6 +380,10 @@
               const sw = Math.sin(t * 2.5) * 0.75;
               player.legL.rotation.x = sw; player.legR.rotation.x = -sw; player.armL.rotation.x = -sw * 0.8; player.armR.rotation.x = sw * 0.8;
             } else { player.legL.rotation.x = player.legR.rotation.x = player.armL.rotation.x = player.armR.rotation.x = 0; }
+            if (input.jumpQueued) {
+              input.jumpQueued = false;
+              if (grounded) { vy = 0.3; grounded = false; }
+            }
             vy -= 0.015; player.g.position.y += vy;
             if (player.g.position.y <= 0) { player.g.position.y = 0; vy = 0; grounded = true; }
             const dx = player.g.position.x - monster.position.x, dz = player.g.position.z - monster.position.z;
@@ -300,4 +406,38 @@
             b.angle += 0.012 + i * 0.003;
             b.r6.g.position.set(Math.cos(b.angle) * b.rad, 0, Math.sin(b.angle) * b.rad);
             b.r6.g.rotation.y = -b.angle;
-            
+            const sw = Math.sin(t * 2 + i) * 0.6;
+            b.r6.legL.rotation.x = sw; b.r6.legR.rotation.x = -sw;
+          });
+          const camDist = 11.5;
+          camera.position.set(
+            player.g.position.x + Math.sin(input.camYaw) * Math.cos(input.camPitch) * camDist,
+            player.g.position.y + 3 + Math.sin(input.camPitch) * camDist,
+            player.g.position.z + Math.cos(input.camYaw) * Math.cos(input.camPitch) * camDist
+          );
+          camera.lookAt(player.g.position.x, player.g.position.y + 2.2, player.g.position.z);
+          renderer.render(scene, camera);
+        }
+        window.launchGame(1); animate();
+      } catch (err) {
+        start2DFallback('WebGL tidak aktif');
+      }
+    }
+
+    const CDNs = [
+      'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
+      'https://unpkg.com/three@0.147.0/build/three.min.js'
+    ];
+    function loadThree(idx) {
+      if (typeof THREE !== 'undefined') return initThree();
+      if (idx >= CDNs.length) return start2DFallback('CDN offline');
+      const s = document.createElement('script');
+      s.src = CDNs[idx];
+      s.onload = () => (typeof THREE !== 'undefined' ? initThree() : loadThree(idx + 1));
+      s.onerror = () => loadThree(idx + 1);
+      document.head.appendChild(s);
+    }
+    loadThree(0);
+  </script>
+</body>
+</html>
