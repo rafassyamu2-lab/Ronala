@@ -236,3 +236,254 @@
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Ronola 2D</title>
+  <style>
+    *{box-sizing:border-box;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+    body{margin:0;background:#0f1218;color:#eef2f7}
+    header,.panel{background:#181d27;border:1px solid #283040}
+    header{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 16px}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    button,input{padding:8px 12px;border-radius:8px;border:1px solid #323c52;background:#12161f;color:#eef2f7}
+    button{background:#4f8cff;border:none;font-weight:600;cursor:pointer}
+    button.sec{background:#273042}
+    main{max-width:1100px;margin:12px auto;padding:0 12px;display:grid;gap:12px}
+    .panel{border-radius:12px;padding:12px}
+    #box{position:relative;height:420px;border-radius:12px;overflow:hidden;border:1px solid #2c374b;touch-action:none}
+    canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+    .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:2}
+    .pill{background:rgba(15,18,24,.82);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600}
+    #joy{position:absolute;bottom:18px;left:18px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;z-index:3}
+    #knob{width:46px;height:46px;border-radius:50%;background:#fff;pointer-events:none}
+    #jump{position:absolute;bottom:22px;right:20px;width:80px;height:80px;border-radius:50%;background:#4f8cff;border:2px solid #fff;color:#fff;font-weight:800;z-index:3}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px}
+    .card{background:#12161f;border:1px solid #262f40;border-radius:10px;padding:10px;display:grid;gap:6px}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>RONOLA 2D</strong>
+    <div class="row">
+      <input id="nameIn" placeholder="Nama akun..." />
+      <button class="sec" id="saveName">Masuk</button>
+      <span id="rcLbl">RC: 500</span>
+    </div>
+  </header>
+  <main>
+    <section class="panel row" style="justify-content:space-between">
+      <div class="row">
+        <strong id="userLbl">Akun: Tamu</strong>
+        <button id="bJaket">Jaket (100)</button>
+        <button id="bCelana">Celana (120)</button>
+        <button id="bKulit">Kulit (80)</button>
+        <button class="sec" id="bBonus">+50 RC</button>
+      </div>
+      <small style="color:#9aa6b8">3 Bot AI Online</small>
+    </section>
+    <section class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <strong id="titleLbl">Ronola World #1</strong>
+        <div class="row">
+          <input id="qIn" placeholder="Cari 5.000 game..." />
+          <button class="sec" id="randBtn">Acak</button>
+          <button class="sec" id="resetBtn">Ulangi</button>
+        </div>
+      </div>
+      <div id="box">
+        <canvas id="cv"></canvas>
+        <div class="hud">
+          <div class="pill" id="hudL">Skor: 0 | Nyawa: 3</div>
+          <div class="pill" id="hudR">Seed #1</div>
+        </div>
+        <div id="joy"><div id="knob"></div></div>
+        <button id="jump">LOMPAT</button>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <strong>Katalog (5.000 Game)</strong>
+        <div class="row">
+          <button class="sec" id="prev">Prev</button>
+          <span id="pgLbl">1</span>
+          <button class="sec" id="next">Next</button>
+        </div>
+      </div>
+      <div id="grid" class="grid"></div>
+    </section>
+  </main>
+  <script>
+    const TOTAL = 5000, PER = 12;
+    const THEMES = [
+      ['Cyber',     '#141d30', '#1a6b5a', '#2ea88e'],
+      ['Evade',     '#25324a', '#2e5241', '#487860'],
+      ['Baseplate', '#5ca9f5', '#3da35d', '#68c283'],
+      ['Sunset',    '#e07a5f', '#4b7f52', '#76a87d']
+    ];
+    let st = JSON.parse(localStorage.getItem('ronola_v2') || 'null') || {
+      name: 'Tamu', rc: 500, owned: [], torso: '#3b6998', legs: '#2f3a4a', skin: '#f2c6a0'
+    };
+    let page = 0, curId = 1, keys = {}, jx = 0, jy = 0, jAct = false, facing = 1;
+    let px = 0, py = 70, z = 0, vz = 0, mx = 0, my = -105, score = 0, lives = 3, over = false, got14 = false, t = 0;
+    const bots = [
+      {a: 0.2, r: 85,  rxM: 0.95, ryM: 0.55, spd: 0.012, c: '#ff6b6b'},
+      {a: 2.3, r: 135, rxM: 1.05, ryM: 0.42, spd: 0.015, c: '#06d6a0'},
+      {a: 4.4, r: 105, rxM: 0.72, ryM: 0.65, spd: 0.018, c: '#8338ec'}
+    ];
+    const coins = Array.from({length:8}, () => ({x:(Math.random()-.5)*300, y:(Math.random()-.5)*190}));
+    const box = document.getElementById('box'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+
+    const save = () => {
+      localStorage.setItem('ronola_v2', JSON.stringify(st));
+      userLbl.textContent = 'Akun: ' + st.name;
+      rcLbl.textContent = 'RC: ' + st.rc;
+    };
+    saveName.onclick = () => { if (nameIn.value.trim()) st.name = nameIn.value.trim(); save(); };
+    bBonus.onclick = () => { st.rc += 50; save(); };
+    const buy = (k, cost, fn) => {
+      if (!st.owned.includes(k)) { if (st.rc < cost) return alert('RC kurang'); st.rc -= cost; st.owned.push(k); }
+      fn(); save();
+    };
+    bJaket.onclick = () => buy('j', 100, () => st.torso = '#ff3b8d');
+    bCelana.onclick = () => buy('c', 120, () => st.legs = '#00d4ff');
+    bKulit.onclick = () => buy('k', 80, () => st.skin = '#ffd166');
+
+    const theme = id => THEMES[id % THEMES.length];
+    function drawList() {
+      const q = qIn.value.trim().toLowerCase(), list = [];
+      for (let i = 1; i <= TOTAL; i++) {
+        const s = `ronola world #${i} ${theme(i)[0].toLowerCase()}`;
+        if (!q || s.includes(q)) list.push(i);
+      }
+      const maxP = Math.max(0, Math.ceil(list.length / PER) - 1);
+      page = Math.min(page, maxP);
+      pgLbl.textContent = `${page + 1}/${maxP + 1}`;
+      grid.innerHTML = list.slice(page * PER, (page + 1) * PER).map(id =>
+        `<div class="card"><strong>World #${id}</strong><small style="color:#9aa6b8">${theme(id)[0]}</small><button data-id="${id}">Main</button></div>`
+      ).join('');
+      grid.querySelectorAll('button').forEach(b => b.onclick = () => start(Number(b.dataset.id)));
+    }
+    qIn.oninput = () => { page = 0; drawList(); };
+    prev.onclick = () => { if (page > 0) { page--; drawList(); } };
+    next.onclick = () => { page++; drawList(); };
+    resetBtn.onclick = () => start(curId);
+    randBtn.onclick = () => start(Math.floor(Math.random() * TOTAL) + 1);
+
+    function setJoy(cx, cy) {
+      const r = joy.getBoundingClientRect(), maxR = r.width * .38;
+      let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2), d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      jx = dx / maxR; jy = dy / maxR;
+    }
+    joy.onpointerdown = e => { e.stopPropagation(); jAct = true; setJoy(e.clientX, e.clientY); };
+    addEventListener('pointermove', e => { if (jAct) setJoy(e.clientX, e.clientY); });
+    addEventListener('pointerup', () => { jAct = false; jx = jy = 0; knob.style.transform = 'translate(0,0)'; });
+    const doJump = () => { if (!over && z <= .1) vz = 8.5; };
+    jump.onpointerdown = e => { e.stopPropagation(); doJump(); };
+    addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; if (e.code === 'Space') doJump(); });
+    addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0);
+
+    function hud() { hudL.textContent = over ? `Ketangkap! Skor: ${score}` : `Skor: ${score} | Nyawa: ${lives}`; }
+    function start(id) {
+      curId = id; px = 0; py = 70; z = vz = 0; mx = 0; my = -105; score = 0; lives = 3; over = got14 = false;
+      titleLbl.textContent = `Ronola World #${id} — ${theme(id)[0]}`;
+      hudR.textContent = `${theme(id)[0]} #${id} • v3`;
+      hud();
+    }
+    const resize = () => { cv.width = Math.max(1, box.clientWidth); cv.height = Math.max(1, box.clientHeight); };
+    addEventListener('resize', resize); resize();
+
+    function drawMap(id, cx, cy, rx, ry) {
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.clip();
+      const mode = id % 4;
+      if (mode === 0) {
+        // Cyber: garis neon menyilang + elips tengah
+        ctx.strokeStyle = 'rgba(46,168,142,.6)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx-rx, cy); ctx.lineTo(cx+rx, cy); ctx.moveTo(cx, cy-ry); ctx.lineTo(cx, cy+ry); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx*.45, ry*.45, 0, 0, 7); ctx.stroke();
+      } else if (mode === 1) {
+        // Evade: 4 pilar looping di sudut
+        ctx.fillStyle = 'rgba(15,23,42,.55)';
+        [[-135,-45],[135,-45],[-135,55],[135,55]].forEach(([x,y]) => ctx.fillRect(cx+x-24, cy+y-18, 48, 36));
+      } else if (mode === 2) {
+        // Baseplate: grid kotak-kotak
+        ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
+        for (let x = -rx; x <= rx; x += 44) { ctx.beginPath(); ctx.moveTo(cx+x, cy-ry); ctx.lineTo(cx+x, cy+ry); ctx.stroke(); }
+        for (let y = -ry; y <= ry; y += 34) { ctx.beginPath(); ctx.moveTo(cx-rx, cy+y); ctx.lineTo(cx+rx, cy+y); ctx.stroke(); }
+      } else {
+        // Sunset: bingkai & jalur tengah
+        ctx.strokeStyle = 'rgba(255,243,176,.45)'; ctx.lineWidth = 3;
+        ctx.strokeRect(cx-rx*.58, cy-ry*.48, rx*1.16, ry*.96);
+        ctx.fillStyle = 'rgba(255,255,255,.16)';
+        ctx.fillRect(cx-80, cy-16, 160, 32);
+      }
+      ctx.restore();
+    }
+
+    function char(x, y, lift, skin, torso, legs, step, lbl, mon) {
+      ctx.fillStyle = 'rgba(0,0,0,.28)';
+      ctx.beginPath(); ctx.ellipse(x, y + 18, mon ? 18 : 14, 6, 0, 0, 7); ctx.fill();
+      if (mon) {
+        ctx.fillStyle = '#14141b'; ctx.fillRect(x - 16, y - 28 - lift, 32, 46);
+        ctx.fillStyle = '#ff1e42'; ctx.fillRect(x - 10, y - 16 - lift, 7, 5); ctx.fillRect(x + 3, y - 16 - lift, 7, 5);
+        return;
+      }
+      const sw = Math.sin(step) * 5;
+      ctx.fillStyle = legs; ctx.fillRect(x - 9, y + 4 - lift + sw * .4, 8, 14); ctx.fillRect(x + 1, y + 4 - lift - sw * .4, 8, 14);
+      ctx.fillStyle = torso; ctx.fillRect(x - 11, y - 12 - lift, 22, 18);
+      ctx.fillStyle = skin;
+      ctx.fillRect(x - 16 - sw * .5, y - 11 - lift, 5, 15); ctx.fillRect(x + 11 + sw * .5, y - 11 - lift, 5, 15);
+      ctx.fillRect(x - 9, y - 27 - lift, 18, 15);
+      ctx.fillStyle = '#111'; ctx.fillRect(x - 5 + facing * 2, y - 22 - lift, 3, 4); ctx.fillRect(x + 3 + facing * 2, y - 22 - lift, 3, 4);
+      ctx.fillStyle = '#fff'; ctx.font = '600 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(lbl, x, y - 34 - lift);
+    }
+
+    function loop() {
+      requestAnimationFrame(loop); t += .14;
+      const [, sky, gnd, ring] = theme(curId);
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, cv.width, cv.height);
+      const cx = cv.width / 2, cy = cv.height / 2 + 12, rx = Math.min(cx - 20, 400), ry = Math.min(cy - 44, 175);
+      ctx.fillStyle = gnd; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill();
+      drawMap(curId, cx, cy, rx, ry);
+      ctx.strokeStyle = ring; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.stroke();
+
+      let mov = false;
+      if (!over) {
+        let ix = jx + (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+        let iy = jy + (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+        const m = Math.hypot(ix, iy);
+        if (m > 1) { ix /= m; iy /= m; }
+        if (m > .08) { mov = true; facing = ix >= 0 ? 1 : -1; px = Math.max(-rx + 26, Math.min(rx - 26, px + ix * 4.2)); py = Math.max(-ry + 34, Math.min(ry - 24, py + iy * 3.4)); }
+        vz -= .55; z += vz; if (z <= 0) z = vz = 0;
+
+        const dx = px - mx, dy = py - my, dist = Math.hypot(dx, dy) || 1, spd = 1.65 + (curId % 4) * .25;
+        mx += dx / dist * spd; my += dy / dist * spd;
+        if (dist < 26 && z < 24) { lives--; mx = -px * .65; my = -py * .65; if (lives <= 0) over = true; hud(); }
+        coins.forEach(c => {
+          if (Math.hypot(c.x - px, c.y - py) < 26) {
+            score += 2; c.x = (Math.random() - .5) * rx * 1.3; c.y = (Math.random() - .5) * ry * 1.1;
+            if (!got14 && score >= 14) { got14 = true; st.rc += 15; save(); }
+            hud();
+          }
+        });
+      }
+      ctx.fillStyle = '#ffd166';
+      coins.forEach(c => { ctx.beginPath(); ctx.arc(cx + c.x, cy + c.y + Math.sin(t * .6) * 3, 7, 0, 7); ctx.fill(); });
+      bots.forEach((b, i) => {
+        b.a += b.spd;
+        const bx = cx + Math.cos(b.a) * b.r * b.rxM;
+        const by = cy + Math.sin(b.a) * b.r * b.ryM;
+        char(bx, by, 0, '#f2c6a0', b.c, '#1d3557', t + i, 'Bot ' + (i + 1), 0);
+      });
+      char(cx + px, cy + py, z, st.skin, st.torso, st.legs, mov ? t * 1.8 : 0, st.name, 0);
+      char(cx + mx, cy + my, 0, '#111', '#14141b', '#14141b', t, 'EVADE', 1);
+    }
+    save(); drawList(); start(1); loop();
+  </script>
+</body>
+</html>
