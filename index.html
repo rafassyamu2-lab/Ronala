@@ -149,11 +149,35 @@
     function start(id) {
       curId = id; px = 0; py = 70; z = vz = 0; mx = 0; my = -105; score = 0; lives = 3; over = got14 = false;
       titleLbl.textContent = `Ronola World #${id} — ${theme(id)[0]}`;
-      hudR.textContent = `${theme(id)[0]} #${id}`;
+      hudR.textContent = `${theme(id)[0]} #${id} • v2`;
       hud();
     }
     const resize = () => { cv.width = Math.max(1, box.clientWidth); cv.height = Math.max(1, box.clientHeight); };
     addEventListener('resize', resize); resize();
+
+    function drawMap(id, cx, cy, rx, ry) {
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.clip();
+      const mode = id % 4;
+      if (mode === 1) {
+        ctx.fillStyle = 'rgba(15,23,42,.55)';
+        [[-135,-45],[135,-45],[-135,55],[135,55]].forEach(([x,y]) => ctx.fillRect(cx+x-24, cy+y-18, 48, 36));
+      } else if (mode === 2) {
+        ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
+        for (let x = -rx; x <= rx; x += 44) { ctx.beginPath(); ctx.moveTo(cx+x, cy-ry); ctx.lineTo(cx+x, cy+ry); ctx.stroke(); }
+        for (let y = -ry; y <= ry; y += 34) { ctx.beginPath(); ctx.moveTo(cx-rx, cy+y); ctx.lineTo(cx+rx, cy+y); ctx.stroke(); }
+      } else if (mode === 3) {
+        ctx.strokeStyle = 'rgba(255,243,176,.45)'; ctx.lineWidth = 3;
+        ctx.strokeRect(cx-rx*.58, cy-ry*.48, rx*1.16, ry*.96);
+        ctx.fillStyle = 'rgba(255,255,255,.16)';
+        ctx.fillRect(cx-80, cy-16, 160, 32);
+      } else {
+        ctx.strokeStyle = 'rgba(46,168,142,.55)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx-rx, cy); ctx.lineTo(cx+rx, cy); ctx.moveTo(cx, cy-ry); ctx.lineTo(cx, cy+ry); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx*.45, ry*.45, 0, 0, 7); ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     function char(x, y, lift, skin, torso, legs, step, lbl, mon) {
       ctx.fillStyle = 'rgba(0,0,0,.28)';
@@ -179,7 +203,8 @@
       ctx.fillStyle = sky; ctx.fillRect(0, 0, cv.width, cv.height);
       const cx = cv.width / 2, cy = cv.height / 2 + 12, rx = Math.min(cx - 20, 400), ry = Math.min(cy - 44, 175);
       ctx.fillStyle = gnd; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill();
-      ctx.strokeStyle = ring; ctx.lineWidth = 4; ctx.stroke();
+      drawMap(curId, cx, cy, rx, ry);
+      ctx.strokeStyle = ring; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.stroke();
 
       let mov = false;
       if (!over) {
