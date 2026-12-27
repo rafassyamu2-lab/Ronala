@@ -2,290 +2,212 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ronola 2D — Evade & 5.000 Games</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Ronola 2D</title>
   <style>
-    :root { --bg:#0f1218; --card:#181d27; --accent:#4f8cff; --text:#eef2f7; --muted:#9aa6b8; }
-    * { box-sizing:border-box; font-family:system-ui,sans-serif; -webkit-tap-highlight-color:transparent; }
-    body { margin:0; background:var(--bg); color:var(--text); }
-    header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; padding:12px 16px; background:var(--card); border-bottom:1px solid #283040; }
-    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    button, input { padding:8px 12px; border-radius:8px; border:1px solid #323c52; background:#12161f; color:var(--text); }
-    button { background:var(--accent); border:none; font-weight:600; cursor:pointer; }
-    button.sec { background:#273042; }
-    button:active { transform:scale(0.96); }
-    main { max-width:1120px; margin:14px auto; padding:0 12px; display:grid; gap:14px; }
-    .panel { background:var(--card); border:1px solid #283040; border-radius:12px; padding:14px; }
-    #worldBox { position:relative; width:100%; height:440px; border-radius:12px; overflow:hidden; border:1px solid #2c374b; background:#1b2838; touch-action:none; }
-    #gameCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-    .hud { position:absolute; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; pointer-events:none; gap:6px; flex-wrap:wrap; z-index:4; }
-    .pill { background:rgba(15,18,24,.82); backdrop-filter:blur(6px); padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; }
-    #joyZone { position:absolute; bottom:18px; left:18px; width:116px; height:116px; border-radius:50%; background:rgba(255,255,255,0.16); border:2px solid rgba(255,255,255,0.4); touch-action:none; z-index:5; display:flex; align-items:center; justify-content:center; }
-    #joyKnob { width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,0.85); box-shadow:0 4px 12px rgba(0,0,0,0.35); pointer-events:none; transform:translate(0,0); }
-    #jumpBtn { position:absolute; bottom:24px; right:22px; width:82px; height:82px; border-radius:50%; background:rgba(79,140,255,0.92); border:2px solid rgba(255,255,255,0.7); color:#fff; font-weight:800; font-size:14px; z-index:5; box-shadow:0 6px 16px rgba(0,0,0,0.35); }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
-    .game { background:#12161f; border:1px solid #262f40; border-radius:10px; padding:12px; display:grid; gap:8px; }
+    *{box-sizing:border-box;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+    body{margin:0;background:#0f1218;color:#eef2f7}
+    header,.panel{background:#181d27;border:1px solid #283040}
+    header{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 16px}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    button,input{padding:8px 12px;border-radius:8px;border:1px solid #323c52;background:#12161f;color:#eef2f7}
+    button{background:#4f8cff;border:none;font-weight:600;cursor:pointer}
+    button.sec{background:#273042}
+    main{max-width:1100px;margin:12px auto;padding:0 12px;display:grid;gap:12px}
+    .panel{border-radius:12px;padding:12px}
+    #box{position:relative;height:420px;border-radius:12px;overflow:hidden;border:1px solid #2c374b;touch-action:none}
+    canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+    .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:2}
+    .pill{background:rgba(15,18,24,.82);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600}
+    #joy{position:absolute;bottom:18px;left:18px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;z-index:3}
+    #knob{width:46px;height:46px;border-radius:50%;background:#fff;pointer-events:none}
+    #jump{position:absolute;bottom:22px;right:20px;width:80px;height:80px;border-radius:50%;background:#4f8cff;border:2px solid #fff;color:#fff;font-weight:800;z-index:3}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px}
+    .card{background:#12161f;border:1px solid #262f40;border-radius:10px;padding:10px;display:grid;gap:6px}
   </style>
 </head>
 <body>
   <header>
     <strong>RONOLA 2D</strong>
     <div class="row">
-      <input id="userInput" placeholder="Nama akun..." />
-      <button class="sec" id="loginBtn">Masuk / Daftar</button>
-      <span id="rcBadge">RC: 500</span>
+      <input id="nameIn" placeholder="Nama akun..." />
+      <button class="sec" id="saveName">Masuk</button>
+      <span id="rcLbl">RC: 500</span>
     </div>
   </header>
   <main>
-    <section class="panel row" style="justify-content:space-between;">
-      <div>
-        <h3 id="welcomeText" style="margin:0 0 6px;">Akun: Tamu</h3>
-        <div class="row">
-          <button id="buyJaket">Jaket Neon (100 RC)</button>
-          <button id="buyCelana">Celana Cyber (120 RC)</button>
-          <button id="buyKulit">Kulit Emas (80 RC)</button>
-          <button class="sec" id="bonusBtn">Bonus +50 RC</button>
-        </div>
+    <section class="panel row" style="justify-content:space-between">
+      <div class="row">
+        <strong id="userLbl">Akun: Tamu</strong>
+        <button id="bJaket">Jaket (100)</button>
+        <button id="bCelana">Celana (120)</button>
+        <button id="bKulit">Kulit (80)</button>
+        <button class="sec" id="bBonus">+50 RC</button>
       </div>
-      <small style="color:var(--muted)">Status Mabar: 3 Bot AI Online di Arena</small>
+      <small style="color:#9aa6b8">3 Bot AI Online</small>
     </section>
     <section class="panel">
-      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-        <div>
-          <h3 id="activeGameTitle" style="margin:0;">Ronola World #1 — Evade Arena</h3>
-          <small style="color:var(--muted)">Lari dari Monster Evade, kumpulkan Koin RC, capai skor 14 untuk +15 RC.</small>
-        </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <strong id="titleLbl">Ronola World #1</strong>
         <div class="row">
-          <input id="searchGame" placeholder="Cari dari 5.000 game..." />
-          <button class="sec" id="randomBtn">Main Acak</button>
-          <button class="sec" id="restartBtn">Ulangi</button>
+          <input id="qIn" placeholder="Cari 5.000 game..." />
+          <button class="sec" id="randBtn">Acak</button>
+          <button class="sec" id="resetBtn">Ulangi</button>
         </div>
       </div>
-      <div id="worldBox">
-        <canvas id="gameCanvas"></canvas>
+      <div id="box">
+        <canvas id="cv"></canvas>
         <div class="hud">
-          <div class="pill" id="hudStatus">Skor: 0 | Nyawa: 3</div>
-          <div class="pill" id="hudMode">Evade • Seed #1</div>
+          <div class="pill" id="hudL">Skor: 0 | Nyawa: 3</div>
+          <div class="pill" id="hudR">Seed #1</div>
         </div>
-        <div id="joyZone"><div id="joyKnob"></div></div>
-        <button id="jumpBtn">LOMPAT</button>
+        <div id="joy"><div id="knob"></div></div>
+        <button id="jump">LOMPAT</button>
       </div>
     </section>
     <section class="panel">
-      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
         <strong>Katalog (5.000 Game)</strong>
         <div class="row">
-          <button class="sec" id="prevBtn">Prev</button>
-          <span id="pageInfo">Hal 1</span>
-          <button class="sec" id="nextBtn">Next</button>
+          <button class="sec" id="prev">Prev</button>
+          <span id="pgLbl">1</span>
+          <button class="sec" id="next">Next</button>
         </div>
       </div>
-      <div id="gameGrid" class="grid"></div>
+      <div id="grid" class="grid"></div>
     </section>
   </main>
   <script>
-    const TOTAL_GAMES = 5000, PER_PAGE = 12;
-    const MODES = [
-      { name: 'Evade Monster', sky: '#25324a', ground: '#2e5241', ring: '#487860' },
-      { name: 'Sunny Baseplate', sky: '#5ca9f5', ground: '#3da35d', ring: '#68c283' },
-      { name: 'Sunset Obby', sky: '#e07a5f', ground: '#4b7f52', ring: '#76a87d' },
-      { name: 'Cyber Night', sky: '#141d30', ground: '#1a6b5a', ring: '#2ea88e' }
+    const TOTAL = 5000, PER = 12;
+    const THEMES = [
+      ['Evade', '#25324a', '#2e5241', '#487860'],
+      ['Baseplate', '#5ca9f5', '#3da35d', '#68c283'],
+      ['Sunset', '#e07a5f', '#4b7f52', '#76a87d'],
+      ['Cyber', '#141d30', '#1a6b5a', '#2ea88e']
     ];
-    let page = 0, currentId = 1, keys = {};
-    let state = JSON.parse(localStorage.getItem('ronola_state') || 'null') || {
-      username: 'Tamu', rc: 500, owned: [], torso: '#3b6998', legs: '#2f3a4a', skin: '#f2c6a0'
+    let st = JSON.parse(localStorage.getItem('ronola_v2') || 'null') || {
+      name: 'Tamu', rc: 500, owned: [], torso: '#3b6998', legs: '#2f3a4a', skin: '#f2c6a0'
     };
-    const hudStatus = document.getElementById('hudStatus');
-    const hudMode = document.getElementById('hudMode');
-    const box = document.getElementById('worldBox');
-    const cv = document.getElementById('gameCanvas');
-    const ctx = cv.getContext('2d');
+    let page = 0, curId = 1, keys = {}, jx = 0, jy = 0, jAct = false, facing = 1;
+    let px = 0, py = 70, z = 0, vz = 0, mx = 0, my = -105, score = 0, lives = 3, over = false, got14 = false, t = 0;
+    const bots = [{a:.5,r:80,c:'#ff6b6b'},{a:2.4,r:115,c:'#06d6a0'},{a:4.3,r:95,c:'#8338ec'}];
+    const coins = Array.from({length:8}, () => ({x:(Math.random()-.5)*300, y:(Math.random()-.5)*190}));
+    const box = document.getElementById('box'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 
-    function saveState() {
-      localStorage.setItem('ronola_state', JSON.stringify(state));
-      renderProfile();
-    }
-    function renderProfile() {
-      document.getElementById('welcomeText').textContent = `Akun: ${state.username}`;
-      document.getElementById('rcBadge').textContent = `RC: ${state.rc}`;
-    }
-    document.getElementById('loginBtn').onclick = () => {
-      const v = document.getElementById('userInput').value.trim();
-      if (v) state.username = v;
-      saveState();
+    const save = () => {
+      localStorage.setItem('ronola_v2', JSON.stringify(st));
+      userLbl.textContent = 'Akun: ' + st.name;
+      rcLbl.textContent = 'RC: ' + st.rc;
     };
-    document.getElementById('bonusBtn').onclick = () => { state.rc += 50; saveState(); };
-    document.getElementById('buyJaket').onclick = () => buyItem('jaket', 100);
-    document.getElementById('buyCelana').onclick = () => buyItem('celana', 120);
-    document.getElementById('buyKulit').onclick = () => buyItem('kulit', 80);
-    function buyItem(item, cost) {
-      if (!state.owned.includes(item)) {
-        if (state.rc < cost) return alert('RC tidak cukup');
-        state.rc -= cost; state.owned.push(item);
+    saveName.onclick = () => { if (nameIn.value.trim()) st.name = nameIn.value.trim(); save(); };
+    bBonus.onclick = () => { st.rc += 50; save(); };
+    const buy = (k, cost, fn) => {
+      if (!st.owned.includes(k)) { if (st.rc < cost) return alert('RC kurang'); st.rc -= cost; st.owned.push(k); }
+      fn(); save();
+    };
+    bJaket.onclick = () => buy('j', 100, () => st.torso = '#ff3b8d');
+    bCelana.onclick = () => buy('c', 120, () => st.legs = '#00d4ff');
+    bKulit.onclick = () => buy('k', 80, () => st.skin = '#ffd166');
+
+    const theme = id => THEMES[id % THEMES.length];
+    function drawList() {
+      const q = qIn.value.trim().toLowerCase(), list = [];
+      for (let i = 1; i <= TOTAL; i++) {
+        const s = `ronola world #${i} ${theme(i)[0].toLowerCase()}`;
+        if (!q || s.includes(q)) list.push(i);
       }
-      if (item === 'jaket') state.torso = '#ff3b8d';
-      if (item === 'celana') state.legs = '#00d4ff';
-      if (item === 'kulit') state.skin = '#ffd166';
-      saveState();
+      const maxP = Math.max(0, Math.ceil(list.length / PER) - 1);
+      page = Math.min(page, maxP);
+      pgLbl.textContent = `${page + 1}/${maxP + 1}`;
+      grid.innerHTML = list.slice(page * PER, (page + 1) * PER).map(id =>
+        `<div class="card"><strong>World #${id}</strong><small style="color:#9aa6b8">${theme(id)[0]}</small><button data-id="${id}">Main</button></div>`
+      ).join('');
+      grid.querySelectorAll('button').forEach(b => b.onclick = () => start(Number(b.dataset.id)));
     }
-    function themeFor(id) { return MODES[id % MODES.length]; }
-    function renderGames() {
-      const q = document.getElementById('searchGame').value.trim().toLowerCase(), ids = [];
-      for (let i = 1; i <= TOTAL_GAMES; i++) {
-        const label = `ronola world #${i} ${themeFor(i).name.toLowerCase()}`;
-        if (!q || label.includes(q) || String(i).includes(q)) ids.push(i);
-      }
-      const maxPage = Math.max(0, Math.ceil(ids.length / PER_PAGE) - 1);
-      page = Math.min(page, maxPage);
-      const slice = ids.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
-      document.getElementById('pageInfo').textContent = `Hal ${page + 1} / ${maxPage + 1}`;
-      const grid = document.getElementById('gameGrid');
-      grid.innerHTML = slice.map(id => `<div class="game"><strong>Ronola World #${id}</strong><small style="color:var(--muted)">${themeFor(id).name} • +15 RC</small><button data-id="${id}">Mainkan</button></div>`).join('');
-      grid.querySelectorAll('button').forEach(btn => {
-        btn.onclick = () => launchGame(Number(btn.dataset.id));
-      });
-    }
-    document.getElementById('searchGame').oninput = renderGames;
-    document.getElementById('prevBtn').onclick = () => { if (page > 0) { page--; renderGames(); } };
-    document.getElementById('nextBtn').onclick = () => { page++; renderGames(); };
-    document.getElementById('restartBtn').onclick = () => launchGame(currentId);
-    document.getElementById('randomBtn').onclick = () => launchGame(Math.floor(Math.random() * TOTAL_GAMES) + 1);
-    renderProfile(); renderGames();
+    qIn.oninput = () => { page = 0; drawList(); };
+    prev.onclick = () => { if (page > 0) { page--; drawList(); } };
+    next.onclick = () => { page++; drawList(); };
+    resetBtn.onclick = () => start(curId);
+    randBtn.onclick = () => start(Math.floor(Math.random() * TOTAL) + 1);
 
-    let joyX = 0, joyY = 0, joyActive = false, jumpZ = 0, vz = 0, facing = 1;
-    const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
-    function handleJoy(cx, cy) {
-      const r = joyZone.getBoundingClientRect();
-      let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-      const maxR = r.width * 0.38, dist = Math.hypot(dx, dy);
-      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
-      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-      joyX = dx / maxR; joyY = dy / maxR;
+    function setJoy(cx, cy) {
+      const r = joy.getBoundingClientRect(), maxR = r.width * .38;
+      let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2), d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      jx = dx / maxR; jy = dy / maxR;
     }
-    joyZone.addEventListener('pointerdown', e => { e.stopPropagation(); joyActive = true; handleJoy(e.clientX, e.clientY); });
-    window.addEventListener('pointermove', e => { if (joyActive) handleJoy(e.clientX, e.clientY); });
-    window.addEventListener('pointerup', () => { joyActive = false; joyX = 0; joyY = 0; joyKnob.style.transform = 'translate(0,0)'; });
-    function doJump() { if (!gameOver && jumpZ <= 0.1) vz = 8.5; }
-    document.getElementById('jumpBtn').addEventListener('pointerdown', e => { e.stopPropagation(); doJump(); });
-    window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.code === 'Space') doJump(); });
-    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+    joy.onpointerdown = e => { e.stopPropagation(); jAct = true; setJoy(e.clientX, e.clientY); };
+    addEventListener('pointermove', e => { if (jAct) setJoy(e.clientX, e.clientY); });
+    addEventListener('pointerup', () => { jAct = false; jx = jy = 0; knob.style.transform = 'translate(0,0)'; });
+    const doJump = () => { if (!over && z <= .1) vz = 8.5; };
+    jump.onpointerdown = e => { e.stopPropagation(); doJump(); };
+    addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; if (e.code === 'Space') doJump(); });
+    addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0);
 
-    const player = { x: 0, y: 75 };
-    const monster = { x: 0, y: -115 };
-    const bots = [
-      { a: 0.4, r: 85, color: '#ff6b6b', name: 'Bot 1' },
-      { a: 2.3, r: 120, color: '#06d6a0', name: 'Bot 2' },
-      { a: 4.2, r: 95, color: '#8338ec', name: 'Bot 3' }
-    ];
-    const coins = Array.from({ length: 8 }, () => ({ x: (Math.random() - 0.5) * 320, y: (Math.random() - 0.5) * 210 }));
-    let score = 0, lives = 3, gameOver = false, rewarded = false, t = 0;
+    function hud() { hudL.textContent = over ? `Ketangkap! Skor: ${score}` : `Skor: ${score} | Nyawa: ${lives}`; }
+    function start(id) {
+      curId = id; px = 0; py = 70; z = vz = 0; mx = 0; my = -105; score = 0; lives = 3; over = got14 = false;
+      titleLbl.textContent = `Ronola World #${id} — ${theme(id)[0]}`;
+      hudR.textContent = `${theme(id)[0]} #${id}`;
+      hud();
+    }
+    const resize = () => { cv.width = Math.max(1, box.clientWidth); cv.height = Math.max(1, box.clientHeight); };
+    addEventListener('resize', resize); resize();
 
-    function updateHud() {
-      hudStatus.textContent = gameOver ? `Ketangkap! Skor: ${score} (Klik Ulangi)` : `Skor: ${score} | Nyawa: ${lives}`;
-    }
-    function launchGame(id) {
-      currentId = id; const mode = themeFor(id);
-      player.x = 0; player.y = 75; jumpZ = 0; vz = 0;
-      monster.x = 0; monster.y = -115;
-      score = 0; lives = 3; gameOver = false; rewarded = false;
-      document.getElementById('activeGameTitle').textContent = `Ronola World #${id} — ${mode.name}`;
-      hudMode.textContent = `${mode.name} • Seed #${id}`;
-      updateHud();
-    }
-    function resize() {
-      cv.width = Math.max(1, box.clientWidth);
-      cv.height = Math.max(1, box.clientHeight);
-    }
-    window.addEventListener('resize', resize); resize();
-
-    function drawChar(x, y, z, skin, torso, legs, step, label, isMonster) {
-      const lift = -z;
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(x, y + 18, isMonster ? 18 : 14, 6, 0, 0, Math.PI * 2); ctx.fill();
-      if (isMonster) {
-        ctx.fillStyle = '#14141b';
-        ctx.fillRect(x - 16, y - 28 + lift, 32, 46);
-        ctx.fillStyle = '#ff1e42';
-        ctx.fillRect(x - 10, y - 16 + lift, 7, 5);
-        ctx.fillRect(x + 3, y - 16 + lift, 7, 5);
+    function char(x, y, lift, skin, torso, legs, step, lbl, mon) {
+      ctx.fillStyle = 'rgba(0,0,0,.28)';
+      ctx.beginPath(); ctx.ellipse(x, y + 18, mon ? 18 : 14, 6, 0, 0, 7); ctx.fill();
+      if (mon) {
+        ctx.fillStyle = '#14141b'; ctx.fillRect(x - 16, y - 28 - lift, 32, 46);
+        ctx.fillStyle = '#ff1e42'; ctx.fillRect(x - 10, y - 16 - lift, 7, 5); ctx.fillRect(x + 3, y - 16 - lift, 7, 5);
         return;
       }
-      const swing = Math.sin(step) * 5;
-      ctx.fillStyle = legs;
-      ctx.fillRect(x - 9, y + 4 + lift + swing * 0.4, 8, 14);
-      ctx.fillRect(x + 1, y + 4 + lift - swing * 0.4, 8, 14);
-      ctx.fillStyle = torso;
-      ctx.fillRect(x - 11, y - 12 + lift, 22, 18);
+      const sw = Math.sin(step) * 5;
+      ctx.fillStyle = legs; ctx.fillRect(x - 9, y + 4 - lift + sw * .4, 8, 14); ctx.fillRect(x + 1, y + 4 - lift - sw * .4, 8, 14);
+      ctx.fillStyle = torso; ctx.fillRect(x - 11, y - 12 - lift, 22, 18);
       ctx.fillStyle = skin;
-      ctx.fillRect(x - 16 - swing * 0.5, y - 11 + lift, 5, 15);
-      ctx.fillRect(x + 11 + swing * 0.5, y - 11 + lift, 5, 15);
-      ctx.fillRect(x - 9, y - 27 + lift, 18, 15);
-      ctx.fillStyle = '#111';
-      ctx.fillRect(x - 5 + facing * 2, y - 22 + lift, 3, 4);
-      ctx.fillRect(x + 3 + facing * 2, y - 22 + lift, 3, 4);
-      ctx.fillStyle = 'rgba(15,18,24,0.75)';
-      ctx.font = '600 11px system-ui,sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(label, x, y - 34 + lift);
+      ctx.fillRect(x - 16 - sw * .5, y - 11 - lift, 5, 15); ctx.fillRect(x + 11 + sw * .5, y - 11 - lift, 5, 15);
+      ctx.fillRect(x - 9, y - 27 - lift, 18, 15);
+      ctx.fillStyle = '#111'; ctx.fillRect(x - 5 + facing * 2, y - 22 - lift, 3, 4); ctx.fillRect(x + 3 + facing * 2, y - 22 - lift, 3, 4);
+      ctx.fillStyle = '#fff'; ctx.font = '600 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(lbl, x, y - 34 - lift);
     }
 
-    function animate() {
-      requestAnimationFrame(animate); t += 0.14;
-      const mode = themeFor(currentId);
-      ctx.fillStyle = mode.sky; ctx.fillRect(0, 0, cv.width, cv.height);
-      const cx = cv.width / 2, cy = cv.height / 2 + 12;
-      const rx = Math.min(cx - 20, 410), ry = Math.min(cy - 44, 185);
-      ctx.fillStyle = mode.ground;
-      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = mode.ring; ctx.lineWidth = 4; ctx.stroke();
+    function loop() {
+      requestAnimationFrame(loop); t += .14;
+      const [, sky, gnd, ring] = theme(curId);
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, cv.width, cv.height);
+      const cx = cv.width / 2, cy = cv.height / 2 + 12, rx = Math.min(cx - 20, 400), ry = Math.min(cy - 44, 175);
+      ctx.fillStyle = gnd; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = ring; ctx.lineWidth = 4; ctx.stroke();
 
-      let moving = false;
-      if (!gameOver) {
-        let inX = joyX + (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
-        let inY = joyY + (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
-        const mag = Math.hypot(inX, inY);
-        if (mag > 1) { inX /= mag; inY /= mag; }
-        if (mag > 0.08) {
-          moving = true;
-          facing = inX >= 0 ? 1 : -1;
-          player.x = Math.max(-rx + 28, Math.min(rx - 28, player.x + inX * 4.2));
-          player.y = Math.max(-ry + 36, Math.min(ry - 24, player.y + inY * 3.4));
-        }
-        vz -= 0.55; jumpZ += vz;
-        if (jumpZ <= 0) { jumpZ = 0; vz = 0; }
+      let mov = false;
+      if (!over) {
+        let ix = jx + (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+        let iy = jy + (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+        const m = Math.hypot(ix, iy);
+        if (m > 1) { ix /= m; iy /= m; }
+        if (m > .08) { mov = true; facing = ix >= 0 ? 1 : -1; px = Math.max(-rx + 26, Math.min(rx - 26, px + ix * 4.2)); py = Math.max(-ry + 34, Math.min(ry - 24, py + iy * 3.4)); }
+        vz -= .55; z += vz; if (z <= 0) z = vz = 0;
 
-        const dx = player.x - monster.x, dy = player.y - monster.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        const spd = 1.65 + (currentId % 4) * 0.25;
-        monster.x += (dx / dist) * spd; monster.y += (dy / dist) * spd;
-        if (dist < 26 && jumpZ < 24) {
-          lives--; monster.x = -player.x * 0.65; monster.y = -player.y * 0.65;
-          if (lives <= 0) gameOver = true; updateHud();
-        }
+        const dx = px - mx, dy = py - my, dist = Math.hypot(dx, dy) || 1, spd = 1.65 + (curId % 4) * .25;
+        mx += dx / dist * spd; my += dy / dist * spd;
+        if (dist < 26 && z < 24) { lives--; mx = -px * .65; my = -py * .65; if (lives <= 0) over = true; hud(); }
         coins.forEach(c => {
-          if (Math.hypot(c.x - player.x, c.y - player.y) < 26) {
-            score += 2;
-            c.x = (Math.random() - 0.5) * (rx * 1.4);
-            c.y = (Math.random() - 0.5) * (ry * 1.2);
-            if (!rewarded && score >= 14) { rewarded = true; state.rc += 15; saveState(); }
-            updateHud();
+          if (Math.hypot(c.x - px, c.y - py) < 26) {
+            score += 2; c.x = (Math.random() - .5) * rx * 1.3; c.y = (Math.random() - .5) * ry * 1.1;
+            if (!got14 && score >= 14) { got14 = true; st.rc += 15; save(); }
+            hud();
           }
         });
       }
-
-      coins.forEach(c => {
-        ctx.fillStyle = '#ffd166';
-        ctx.beginPath(); ctx.arc(cx + c.x, cy + c.y + Math.sin(t * 0.6) * 3, 7, 0, Math.PI * 2); ctx.fill();
-      });
-      bots.forEach((b, i) => {
-        b.a += 0.014 + i * 0.003;
-        drawChar(cx + Math.cos(b.a) * b.r * 0.85, cy + Math.sin(b.a) * b.r * 0.45, 0, '#f2c6a0', b.color, '#1d3557', t + i, b.name, false);
-      });
-      drawChar(cx + player.x, cy + player.y, jumpZ, state.skin, state.torso, state.legs, moving ? t * 1.8 : 0, state.username, false);
-      drawChar(cx + monster.x, cy + monster.y, 0, '#111', '#14141b', '#14141b', t, 'EVADE', true);
+      ctx.fillStyle = '#ffd166';
+      coins.forEach(c => { ctx.beginPath(); ctx.arc(cx + c.x, cy + c.y + Math.sin(t * .6) * 3, 7, 0, 7); ctx.fill(); });
+      bots.forEach((b, i) => { b.a += .014 + i * .003; char(cx + Math.cos(b.a) * b.r * .85, cy + Math.sin(b.a) * b.r * .45, 0, '#f2c6a0', b.c, '#1d3557', t + i, 'Bot ' + (i + 1), 0); });
+      char(cx + px, cy + py, z, st.skin, st.torso, st.legs, mov ? t * 1.8 : 0, st.name, 0);
+      char(cx + mx, cy + my, 0, '#111', '#14141b', '#14141b', t, 'EVADE', 1);
     }
-
-    launchGame(1); animate();
+    save(); drawList(); start(1); loop();
   </script>
 </body>
 </html>
