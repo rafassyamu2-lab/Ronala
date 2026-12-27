@@ -36,7 +36,6 @@
       <span id="rcBadge">RC: 500</span>
     </div>
   </header>
-
   <main>
     <section class="panel row" style="justify-content:space-between;">
       <div>
@@ -50,7 +49,6 @@
       </div>
       <small style="color:var(--muted)">Status Mabar: 3 Bot AI Online di Arena</small>
     </section>
-
     <section class="panel">
       <div class="row" style="justify-content:space-between; margin-bottom:10px;">
         <div>
@@ -63,7 +61,6 @@
           <button class="sec" id="restartBtn">Ulangi</button>
         </div>
       </div>
-
       <div id="worldBox">
         <div class="hud">
           <div class="pill" id="hudStatus">Skor: 0 | Nyawa: 3</div>
@@ -74,7 +71,6 @@
         <div id="camHint">Geser layar untuk putar kamera 360°</div>
       </div>
     </section>
-
     <section class="panel">
       <div class="row" style="justify-content:space-between; margin-bottom:10px;">
         <strong>Katalog (5.000 Game)</strong>
@@ -87,23 +83,19 @@
       <div id="gameGrid" class="grid"></div>
     </section>
   </main>
-
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <script>
-    const TOTAL_GAMES = 5000;
-    const PER_PAGE = 12;
+    const TOTAL_GAMES = 5000, PER_PAGE = 12;
     const MODES = [
       { name: 'Evade Monster', sky: 0x3b4d6b, fog: 0x2a364d, ground: 0x355c47, sun: 0xffd6a5 },
       { name: 'Sunny Baseplate', sky: 0x6cb8ff, fog: 0x9bd0ff, ground: 0x3da35d, sun: 0xfff3d1 },
       { name: 'Sunset Obby', sky: 0xff8c69, fog: 0xf4a28c, ground: 0x4b7f52, sun: 0xffd166 },
       { name: 'Cyber Night', sky: 0x182238, fog: 0x1f2d4d, ground: 0x1f8a70, sun: 0x90e0ef }
     ];
-
     let page = 0, currentId = 1, keys = {};
     let state = JSON.parse(localStorage.getItem('ronola_state') || 'null') || {
       username: 'Tamu', rc: 500, owned: [], torso: '#3b6998', legs: '#2f3a4a', skin: '#f2c6a0'
     };
-
     function saveState() {
       localStorage.setItem('ronola_state', JSON.stringify(state));
       renderProfile();
@@ -113,7 +105,6 @@
       document.getElementById('welcomeText').textContent = `Akun: ${state.username}`;
       document.getElementById('rcBadge').textContent = `RC: ${state.rc}`;
     }
-
     document.getElementById('loginBtn').onclick = () => {
       const v = document.getElementById('userInput').value.trim();
       if (v) state.username = v;
@@ -123,23 +114,19 @@
     document.getElementById('buyJaket').onclick = () => buyItem('jaket', 100);
     document.getElementById('buyCelana').onclick = () => buyItem('celana', 120);
     document.getElementById('buyKulit').onclick = () => buyItem('kulit', 80);
-
     function buyItem(item, cost) {
       if (!state.owned.includes(item)) {
         if (state.rc < cost) return alert('RC tidak cukup');
-        state.rc -= cost;
-        state.owned.push(item);
+        state.rc -= cost; state.owned.push(item);
       }
       if (item === 'jaket') state.torso = '#ff3b8d';
       if (item === 'celana') state.legs = '#00d4ff';
       if (item === 'kulit') state.skin = '#ffd166';
       saveState();
     }
-
     function themeFor(id) { return MODES[id % MODES.length]; }
     function renderGames() {
-      const q = document.getElementById('searchGame').value.trim().toLowerCase();
-      const ids = [];
+      const q = document.getElementById('searchGame').value.trim().toLowerCase(), ids = [];
       for (let i = 1; i <= TOTAL_GAMES; i++) {
         const label = `ronola world #${i} ${themeFor(i).name.toLowerCase()}`;
         if (!q || label.includes(q) || String(i).includes(q)) ids.push(i);
@@ -149,31 +136,20 @@
       const slice = ids.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
       document.getElementById('pageInfo').textContent = `Hal ${page + 1} / ${maxPage + 1}`;
       const grid = document.getElementById('gameGrid');
-      grid.innerHTML = slice.map(id => `
-        <div class="game">
-          <strong>Ronola World #${id}</strong>
-          <small style="color:var(--muted)">${themeFor(id).name} • +15 RC</small>
-          <button data-id="${id}">Mainkan</button>
-        </div>
-      `).join('');
+      grid.innerHTML = slice.map(id => `<div class="game"><strong>Ronola World #${id}</strong><small style="color:var(--muted)">${themeFor(id).name} • +15 RC</small><button data-id="${id}">Mainkan</button></div>`).join('');
       grid.querySelectorAll('button').forEach(btn => {
         btn.onclick = () => { if (typeof window.launchGame === 'function') window.launchGame(Number(btn.dataset.id)); };
       });
     }
-
     document.getElementById('searchGame').oninput = renderGames;
     document.getElementById('prevBtn').onclick = () => { if (page > 0) { page--; renderGames(); } };
     document.getElementById('nextBtn').onclick = () => { page++; renderGames(); };
     document.getElementById('restartBtn').onclick = () => { if (typeof window.launchGame === 'function') window.launchGame(currentId); };
-    document.getElementById('randomBtn').onclick = () => {
-      if (typeof window.launchGame === 'function') window.launchGame(Math.floor(Math.random() * TOTAL_GAMES) + 1);
-    };
-
-    renderProfile();
-    renderGames();
+    document.getElementById('randomBtn').onclick = () => { if (typeof window.launchGame === 'function') window.launchGame(Math.floor(Math.random() * TOTAL_GAMES) + 1); };
+    renderProfile(); renderGames();
 
     if (typeof THREE === 'undefined') {
-      document.getElementById('hudStatus').textContent = 'Error: Three.js gagal dimuat (cek koneksi)';
+      document.getElementById('hudStatus').textContent = 'Error: Three.js gagal dimuat';
     } else {
       const box = document.getElementById('worldBox');
       const scene = new THREE.Scene();
@@ -184,119 +160,72 @@
         renderer.setSize(box.clientWidth, box.clientHeight);
         renderer.shadowMap.enabled = true;
         box.appendChild(renderer.domElement);
-      } catch (err) {
+      } catch (e) {
         document.getElementById('hudStatus').textContent = 'WebGL tidak aktif di browser ini';
       }
-
       if (renderer) {
-        const hemi = new THREE.HemisphereLight(0xffffff, 0x334433, 0.95);
-        scene.add(hemi);
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x334433, 0.95));
         const dirLight = new THREE.DirectionalLight(0xfff3d1, 1.2);
-        dirLight.position.set(18, 30, 16);
-        dirLight.castShadow = true;
-        scene.add(dirLight);
-
+        dirLight.position.set(18, 30, 16); dirLight.castShadow = true; scene.add(dirLight);
         const groundMat = new THREE.MeshStandardMaterial({ color: 0x355c47, roughness: 0.9 });
         const ground = new THREE.Mesh(new THREE.BoxGeometry(70, 1, 70), groundMat);
-        ground.position.set(0, -0.5, 0);
-        ground.receiveShadow = true;
-        scene.add(ground);
-
+        ground.position.set(0, -0.5, 0); ground.receiveShadow = true; scene.add(ground);
         const gridHelper = new THREE.GridHelper(70, 35, 0xffffff, 0x444444);
-        gridHelper.material.opacity = 0.2;
-        gridHelper.material.transparent = true;
-        scene.add(gridHelper);
-
+        gridHelper.material.opacity = 0.2; gridHelper.material.transparent = true; scene.add(gridHelper);
         for (let i = 0; i < 10; i++) {
           const h = 2.5 + (i % 3) * 1.5;
-          const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 3.2), new THREE.MeshStandardMaterial({ color: 0x6c757d, roughness: 0.8 }));
+          const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 3.2), new THREE.MeshStandardMaterial({ color: 0x6c757d }));
           const ang = (i / 10) * Math.PI * 2;
           b.position.set(Math.cos(ang) * 16, h / 2, Math.sin(ang) * 16);
-          b.castShadow = true; b.receiveShadow = true;
-          scene.add(b);
+          b.castShadow = true; b.receiveShadow = true; scene.add(b);
         }
-
-        for (let i = 0; i < 8; i++) {
-          const c = new THREE.Mesh(new THREE.BoxGeometry(6 + Math.random() * 4, 1.8, 4), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }));
-          c.position.set((Math.random() - 0.5) * 60, 18 + Math.random() * 6, (Math.random() - 0.5) * 60);
-          scene.add(c);
-        }
-
         function makeFaceTexture() {
-          const cv = document.createElement('canvas');
-          cv.width = 128; cv.height = 128;
+          const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
           const cx = cv.getContext('2d');
           cx.fillStyle = '#f2c6a0'; cx.fillRect(0, 0, 128, 128);
           cx.fillStyle = '#111';
-          cx.beginPath(); cx.arc(42, 48, 8, 0, Math.PI * 2); cx.fill();
-          cx.beginPath(); cx.arc(86, 48, 8, 0, Math.PI * 2); cx.fill();
+          cx.beginPath(); cx.arc(42, 48, 8, 0, Math.PI * 2); cx.arc(86, 48, 8, 0, Math.PI * 2); cx.fill();
           cx.strokeStyle = '#111'; cx.lineWidth = 6;
           cx.beginPath(); cx.arc(64, 66, 26, 0.2, Math.PI - 0.2); cx.stroke();
           return new THREE.CanvasTexture(cv);
         }
-
         function createR6(skinColor, torsoColor, legColor, withFace) {
           const g = new THREE.Group();
           const sMat = new THREE.MeshStandardMaterial({ color: skinColor });
           const tMat = new THREE.MeshStandardMaterial({ color: torsoColor });
           const lMat = new THREE.MeshStandardMaterial({ color: legColor });
-          const headMats = withFace
-            ? [sMat, sMat, sMat, sMat, new THREE.MeshStandardMaterial({ map: makeFaceTexture() }), sMat]
-            : sMat;
-          const head = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), headMats);
-          head.position.set(0, 3.35, 0);
-          const torso = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 0.9), tMat);
-          torso.position.set(0, 1.95, 0);
-          const armL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.65, 0.85), sMat);
-          armL.position.set(-1.3, 1.95, 0);
-          const armR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.65, 0.85), sMat);
-          armR.position.set(1.3, 1.95, 0);
-          const legL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.85), lMat);
-          legL.position.set(-0.45, 0.6, 0);
-          const legR = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.85), lMat);
-          legR.position.set(0.45, 0.6, 0);
+          const headMats = withFace ? [sMat, sMat, sMat, sMat, new THREE.MeshStandardMaterial({ map: makeFaceTexture() }), sMat] : sMat;
+          const head = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), headMats); head.position.set(0, 3.35, 0);
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 0.9), tMat); torso.position.set(0, 1.95, 0);
+          const armL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.65, 0.85), sMat); armL.position.set(-1.3, 1.95, 0);
+          const armR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.65, 0.85), sMat); armR.position.set(1.3, 1.95, 0);
+          const legL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.85), lMat); legL.position.set(-0.45, 0.6, 0);
+          const legR = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.85), lMat); legR.position.set(0.45, 0.6, 0);
           [head, torso, armL, armR, legL, legR].forEach(p => { p.castShadow = true; g.add(p); });
           return { g, sMat, tMat, lMat, armL, armR, legL, legR };
         }
-
-        const player = createR6(state.skin, state.torso, state.legs, true);
-        scene.add(player.g);
-
-        window.applyAvatarColors = () => {
-          player.sMat.color.set(state.skin);
-          player.tMat.color.set(state.torso);
-          player.lMat.color.set(state.legs);
-        };
-
+        const player = createR6(state.skin, state.torso, state.legs, true); scene.add(player.g);
+        window.applyAvatarColors = () => { player.sMat.color.set(state.skin); player.tMat.color.set(state.torso); player.lMat.color.set(state.legs); };
         const bots = [
           { r6: createR6('#f2c6a0', '#ff6b6b', '#1d3557', false), angle: 0.4, rad: 8 },
           { r6: createR6('#ffd166', '#06d6a0', '#073b4c', false), angle: 2.2, rad: 11 },
           { r6: createR6('#e0b1cb', '#8338ec', '#2b2d42', false), angle: 4.1, rad: 9 }
         ];
         bots.forEach(b => scene.add(b.r6.g));
-
         const monster = new THREE.Group();
-        const mBody = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.6, 1.6), new THREE.MeshStandardMaterial({ color: 0x16161d, roughness: 0.3 }));
-        mBody.position.y = 2.3;
+        const mBody = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.6, 1.6), new THREE.MeshStandardMaterial({ color: 0x16161d, roughness: 0.3 })); mBody.position.y = 2.3;
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e42 });
-        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.3, 0.2), eyeMat);
-        eyeL.position.set(-0.5, 3.6, 0.82);
-        const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.3, 0.2), eyeMat);
-        eyeR.position.set(0.5, 3.6, 0.82);
-        monster.add(mBody, eyeL, eyeR);
-        scene.add(monster);
-
+        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.3, 0.2), eyeMat); eyeL.position.set(-0.5, 3.6, 0.82);
+        const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.3, 0.2), eyeMat); eyeR.position.set(0.5, 3.6, 0.82);
+        monster.add(mBody, eyeL, eyeR); scene.add(monster);
         const coins = [];
         for (let i = 0; i < 8; i++) {
           const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x553300 }));
           c.position.set((Math.random() - 0.5) * 32, 1.4, (Math.random() - 0.5) * 32);
-          scene.add(c);
-          coins.push(c);
+          scene.add(c); coins.push(c);
         }
-
         let joyX = 0, joyY = 0, joyActive = false;
-        const joyZone = document.getElementById('joyZone');
-        const joyKnob = document.getElementById('joyKnob');
+        const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
         function handleJoy(cx, cy) {
           const r = joyZone.getBoundingClientRect();
           let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
@@ -308,57 +237,33 @@
         joyZone.addEventListener('pointerdown', e => { e.stopPropagation(); joyActive = true; handleJoy(e.clientX, e.clientY); });
         window.addEventListener('pointermove', e => { if (joyActive) handleJoy(e.clientX, e.clientY); });
         window.addEventListener('pointerup', () => { joyActive = false; joyX = 0; joyY = 0; joyKnob.style.transform = 'translate(0,0)'; });
-
         let camYaw = 0, camPitch = 0.38, draggingCam = false, lastX = 0, lastY = 0;
-        box.addEventListener('pointerdown', e => {
-          if (e.target.closest('#joyZone') || e.target.closest('#jumpBtn')) return;
-          draggingCam = true; lastX = e.clientX; lastY = e.clientY;
-        });
-        window.addEventListener('pointermove', e => {
-          if (!draggingCam) return;
-          camYaw -= (e.clientX - lastX) * 0.008;
-          camPitch = Math.max(0.12, Math.min(1.15, camPitch + (e.clientY - lastY) * 0.006));
-          lastX = e.clientX; lastY = e.clientY;
-        });
+        box.addEventListener('pointerdown', e => { if (!e.target.closest('#joyZone') && !e.target.closest('#jumpBtn')) { draggingCam = true; lastX = e.clientX; lastY = e.clientY; } });
+        window.addEventListener('pointermove', e => { if (!draggingCam) return; camYaw -= (e.clientX - lastX) * 0.008; camPitch = Math.max(0.12, Math.min(1.15, camPitch + (e.clientY - lastY) * 0.006)); lastX = e.clientX; lastY = e.clientY; });
         window.addEventListener('pointerup', () => { draggingCam = false; });
-
         let vy = 0, grounded = true, score = 0, lives = 3, gameOver = false, rewarded = false;
         function doJump() { if (!gameOver && grounded) { vy = 0.3; grounded = false; } }
         document.getElementById('jumpBtn').addEventListener('pointerdown', e => { e.stopPropagation(); doJump(); });
         window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.code === 'Space') doJump(); });
         window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-
-        function updateHud() {
-          document.getElementById('hudStatus').textContent = gameOver
-            ? `Ketangkap! Skor: ${score} (Klik Ulangi)`
-            : `Skor: ${score} | Nyawa: ${lives}`;
-        }
-
+        function updateHud() { document.getElementById('hudStatus').textContent = gameOver ? `Ketangkap! Skor: ${score} (Klik Ulangi)` : `Skor: ${score} | Nyawa: ${lives}`; }
         window.launchGame = (id) => {
-          currentId = id;
-          const t = themeFor(id);
-          scene.background = new THREE.Color(t.sky);
-          scene.fog = new THREE.FogExp2(t.fog, 0.014);
-          groundMat.color.set(t.ground);
-          dirLight.color.set(t.sun);
-          player.g.position.set(0, 0, 12);
-          monster.position.set(0, 0, -18);
+          currentId = id; const t = themeFor(id);
+          scene.background = new THREE.Color(t.sky); scene.fog = new THREE.FogExp2(t.fog, 0.014);
+          groundMat.color.set(t.ground); dirLight.color.set(t.sun);
+          player.g.position.set(0, 0, 12); monster.position.set(0, 0, -18);
           vy = 0; grounded = true; score = 0; lives = 3; gameOver = false; rewarded = false;
           document.getElementById('activeGameTitle').textContent = `Ronola World #${id} — ${t.name}`;
           document.getElementById('hudMode').textContent = `${t.name} • Seed #${id}`;
           updateHud();
         };
-
         window.addEventListener('resize', () => {
           camera.aspect = Math.max(1, box.clientWidth) / Math.max(1, box.clientHeight);
-          camera.updateProjectionMatrix();
-          renderer.setSize(box.clientWidth, box.clientHeight);
+          camera.updateProjectionMatrix(); renderer.setSize(box.clientWidth, box.clientHeight);
         });
-
         let t = 0;
         function animate() {
-          requestAnimationFrame(animate);
-          t += 0.08;
+          requestAnimationFrame(animate); t += 0.08;
           if (!gameOver) {
             let inX = joyX + (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
             let inY = joyY + (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
@@ -366,21 +271,33 @@
             if (mag > 1) { inX /= mag; inY /= mag; }
             if (mag > 0.08) {
               const sinY = Math.sin(camYaw), cosY = Math.cos(camYaw);
-              const moveX = inX * cosY + inY * sinY;
-              const moveZ = -inX * sinY + inY * cosY;
+              const moveX = inX * cosY + inY * sinY, moveZ = -inX * sinY + inY * cosY;
               player.g.position.x = Math.max(-32, Math.min(32, player.g.position.x + moveX * 0.24));
               player.g.position.z = Math.max(-32, Math.min(32, player.g.position.z + moveZ * 0.24));
               player.g.rotation.y = Math.atan2(moveX, moveZ);
-              const swing = Math.sin(t * 2.5) * 0.75;
-              player.legL.rotation.x = swing; player.legR.rotation.x = -swing;
-              player.armL.rotation.x = -swing * 0.8; player.armR.rotation.x = swing * 0.8;
-            } else {
-              player.legL.rotation.x = 0; player.legR.rotation.x = 0;
-              player.armL.rotation.x = 0; player.armR.rotation.x = 0;
-            }
-            vy -= 0.015;
-            player.g.position.y += vy;
+              const sw = Math.sin(t * 2.5) * 0.75;
+              player.legL.rotation.x = sw; player.legR.rotation.x = -sw; player.armL.rotation.x = -sw * 0.8; player.armR.rotation.x = sw * 0.8;
+            } else { player.legL.rotation.x = player.legR.rotation.x = player.armL.rotation.x = player.armR.rotation.x = 0; }
+            vy -= 0.015; player.g.position.y += vy;
             if (player.g.position.y <= 0) { player.g.position.y = 0; vy = 0; grounded = true; }
-
-            const dx = player.g.position.x - monster.position.x;
-            const dz = player.g.position
+            const dx = player.g.position.x - monster.position.x, dz = player.g.position.z - monster.position.z;
+            const mDist = Math.hypot(dx, dz) || 1, mSpeed = 0.095 + (currentId % 4) * 0.015;
+            monster.position.x += (dx / mDist) * mSpeed; monster.position.z += (dz / mDist) * mSpeed;
+            monster.rotation.y = Math.atan2(dx, dz);
+            if (mDist < 2.2 && player.g.position.y < 2.4) {
+              lives--; monster.position.set(-player.g.position.x * 0.8, 0, -player.g.position.z * 0.8);
+              if (lives <= 0) gameOver = true; updateHud();
+            }
+            coins.forEach(c => {
+              c.rotation.y += 0.06;
+              if (c.position.distanceTo(player.g.position) < 2.2) {
+                score += 2; c.position.set((Math.random() - 0.5) * 32, 1.4, (Math.random() - 0.5) * 32);
+                if (!rewarded && score >= 14) { rewarded = true; state.rc += 15; saveState(); } updateHud();
+              }
+            });
+          }
+          bots.forEach((b, i) => {
+            b.angle += 0.012 + i * 0.003;
+            b.r6.g.position.set(Math.cos(b.angle) * b.rad, 0, Math.sin(b.angle) * b.rad);
+            b.r6.g.rotation.y = -b.angle;
+            
