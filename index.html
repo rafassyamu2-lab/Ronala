@@ -523,3 +523,16 @@ document.getElementById("authForm").addEventListener("submit", async e => {
     errEl.textContent = "Gagal memproses login: " + (err?.message || "cek konsol browser.");
   }
 });
+async function hashPass(pass) {
+  if (window.crypto && crypto.subtle && window.isSecureContext) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  let h = 2166136261;
+  for (let i = 0; i < pass.length; i++) {
+    h ^= pass.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return "fb_" + (h >>> 0).toString(16);
+}
+      
