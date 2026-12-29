@@ -452,3 +452,476 @@
       const active = getActive();
       if (isLocked(active)) return alert(`Tidak bisa direset saat terkunci sampai ${active.unlockDate}.`);
       if (confirm(`Hapus semua transaksi 
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ronola Vault — Multi-Wallet & Amplop Lebaran</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111c33;
+      --card-2: #182746;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-2: #38bdf8;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --border: #26385d;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
+    .wrap { max-width: 840px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .wallet-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      transition: transform .15s, border-color .15s;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+    }
+    .wallet-card.active { border-color: var(--accent-2); box-shadow: 0 0 0 1px var(--accent-2); }
+    .wallet-card.locked { border-color: rgba(245, 158, 11, .55); }
+    .wallet-card:active { transform: scale(0.99); }
+    .badge {
+      display: inline-block;
+      font-size: .74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, .16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, .35);
+      margin-top: 6px;
+    }
+    .badge.open {
+      background: rgba(34, 197, 94, .16);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, .35);
+    }
+    .saldo-big { font-size: 2rem; font-weight: 800; margin: 4px 0; }
+    .saldo-sm { font-size: 1.25rem; font-weight: 700; margin: 4px 0; }
+    .bar { height: 10px; background: #0b1120; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width .25s; }
+    .muted { color: var(--muted); font-size: .88rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    input, select, button {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: var(--text);
+      font-size: .95rem;
+    }
+    button { background: var(--accent); color: #052e16; font-weight: 700; border: none; cursor: pointer; touch-action: manipulation; }
+    .btn-blue { background: var(--accent-2); color: #082f49; }
+    .btn-amber { background: var(--amber); color: #451a03; }
+    .btn-ghost { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: #3f151b; color: #fecaca; border: 1px solid #7f1d1d; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      padding: 11px 13px;
+      border-radius: 12px;
+    }
+    .plus { color: var(--accent); font-weight: 700; }
+    .minus { color: var(--danger); font-weight: 700; }
+    .tag { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: #1e293b; color: #cbd5e1; margin-left: 6px; }
+    .notice {
+      background: rgba(245, 158, 11, .12);
+      border: 1px solid rgba(245, 158, 11, .4);
+      color: #fde68a;
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: .9rem;
+      margin-top: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--accent-2);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: .9rem;
+      z-index: 99;
+      display: none;
+    }
+    .acct-pill {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: .86rem;
+      color: #cbd5e1;
+      margin-top: 8px;
+      display: inline-block;
+    }
+    @media (max-width: 560px) { form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="appView">
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="muted">Rekening Otomatis Aktif: <strong id="acctLabel">among us_551</strong></div>
+          <div class="acct-pill">Pass lokal tersimpan: <code id="passLabel">1234567890</code></div>
+          <div class="saldo-big" id="totalAll">Rp 5.000</div>
+          <div class="muted">Total Gabungan Semua Celengan & Amplop</div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn-blue" id="addWalletBtn">+ Celengan Baru</button>
+          <button type="button" class="btn-ghost" id="switchAcctBtn">Buat Akun Otomatis Baru</button>
+        </div>
+      </div>
+      <div class="grid-2" id="walletsGrid" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- Transfer Antar Celengan -->
+    <div class="card">
+      <div style="font-size:1.1rem;font-weight:700;margin-bottom:10px;">Transfer Dana Antar Celengan</div>
+      <form id="transferForm">
+        <select id="fromWallet" required></select>
+        <select id="toWallet" required></select>
+        <input type="number" id="tfAmount" placeholder="Nominal transfer" min="1" required />
+        <input type="text" id="tfNote" placeholder="Catatan (misal: Topup Ronola)" />
+        <button type="submit" class="btn-amber" style="grid-column:1 / -1;">Kirim Transfer</button>
+      </form>
+      <div class="muted" style="margin-top:8px;">
+        Amplop terkunci tetap bisa menerima transfer masuk, tapi tidak bisa dipakai keluar atau jadi pengirim sebelum tanggal buka.
+      </div>
+    </div>
+
+    <!-- Celengan / Amplop Aktif -->
+    <div class="card">
+      <div class="row" style="margin-bottom:10px;">
+        <div>
+          <div class="muted">Celengan / Amplop Aktif</div>
+          <div style="font-size:1.2rem;font-weight:700;" id="activeName">-</div>
+        </div>
+        <div class="muted" id="activeTarget">Target: Rp 0</div>
+      </div>
+      <div class="bar"><div id="activeBar"></div></div>
+      <div class="notice" id="lockNotice" style="display:none;"></div>
+
+      <form id="txForm" style="margin-top:14px;">
+        <input type="number" id="amount" placeholder="Nominal (contoh: 50000)" min="1" required />
+        <select id="type">
+          <option value="in">Pemasukan (+)</option>
+          <option value="out">Pengeluaran (-)</option>
+        </select>
+        <input type="text" id="note" placeholder="Catatan (misal: Tabungan Ronola)" required />
+        <select id="category">
+          <option value="Tabungan">Tabungan</option>
+          <option value="Transfer">Transfer</option>
+          <option value="Lebaran">Lebaran</option>
+          <option value="Game & Project">Game & Project</option>
+          <option value="Device & Tools">Device & Tools</option>
+        </select>
+        <button type="submit" style="grid-column:1 / -1;">Simpan Transaksi</button>
+      </form>
+
+      <div class="actions">
+        <button type="button" class="btn-ghost" id="editTargetBtn">Ubah Target</button>
+        <button type="button" class="btn-ghost" id="editUnlockBtn">Atur Tanggal Buka</button>
+        <button type="button" class="btn-ghost" id="exportBtn">Export JSON</button>
+        <button type="button" class="btn-ghost" id="importBtn">Import JSON</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+        <button type="button" class="btn-danger" id="clearActiveBtn">Reset Ini</button>
+      </div>
+    </div>
+
+    <!-- Riwayat -->
+    <div class="card">
+      <div class="row">
+        <div class="muted">Riwayat Transaksi (<span id="histWalletName">-</span>)</div>
+        <select id="filterCat" style="padding:7px 10px;font-size:.85rem;">
+          <option value="ALL">Semua Kategori</option>
+          <option value="Tabungan">Tabungan</option>
+          <option value="Transfer">Transfer</option>
+          <option value="Lebaran">Lebaran</option>
+          <option value="Game & Project">Game & Project</option>
+          <option value="Device & Tools">Device & Tools</option>
+        </select>
+      </div>
+      <ul id="txList"></ul>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const VAULT_KEY = "ronola_auto_vault_v2";
+    const DEFAULT_LEBARAN_UNLOCK = "2027-03-20";
+    const WELCOME_BONUS = 5000;
+    const fmt = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
+    }
+
+    function randomPass(len = 10) {
+      const chars = "0123456789";
+      let out = "";
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function makeDefaultState(accountName = "among us_551", password = "1234567890") {
+      const now = new Date().toLocaleString("id-ID");
+      return {
+        accountName,
+        password,
+        activeId: "ronola",
+        wallets: [
+          {
+            id: "ronola",
+            name: "Ronola Wallet",
+            target: 500000,
+            unlockDate: null,
+            tx: [{ amount: WELCOME_BONUS, type: "in", note: "Saldo awal akun baru", category: "Tabungan", date: now }]
+          },
+          { id: "lebaran", name: "Amplop Lebaran", target: 1000000, unlockDate: DEFAULT_LEBARAN_UNLOCK, tx: [] },
+          { id: "tools", name: "Device & Hosting", target: 750000, unlockDate: null, tx: [] }
+        ]
+      };
+    }
+
+    let state = null;
+    try {
+      state = JSON.parse(localStorage.getItem(VAULT_KEY) || "null");
+    } catch {
+      state = null;
+    }
+
+    if (!state || !Array.isArray(state.wallets) || !state.wallets.length) {
+      state = makeDefaultState("among us_551", "1234567890");
+      try { localStorage.setItem(VAULT_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function isLocked(w) {
+      if (!w.unlockDate) return false;
+      const today = new Date().toISOString().slice(0, 10);
+      return today < w.unlockDate;
+    }
+
+    function getSaldo(w) {
+      return w.tx.reduce((s, t) => t.type === "in" ? s + Number(t.amount || 0) : s - Number(t.amount || 0), 0);
+    }
+
+    function getActive() {
+      return state.wallets.find(w => w.id === state.activeId) || state.wallets[0];
+    }
+
+    function saveState() {
+      try { localStorage.setItem(VAULT_KEY, JSON.stringify(state)); } catch {}
+      renderApp();
+    }
+
+    function renderSelects() {
+      const fromSel = document.getElementById("fromWallet");
+      const toSel = document.getElementById("toWallet");
+      const prevFrom = fromSel.value;
+      const prevTo = toSel.value;
+
+      fromSel.innerHTML = "";
+      toSel.innerHTML = "";
+      state.wallets.forEach(w => {
+        const locked = isLocked(w);
+        const opt1 = new Option(`Dari: ${w.name} (${fmt(getSaldo(w))})${locked ? " [TERKUNCI]" : ""}`, w.id);
+        opt1.disabled = locked;
+        const opt2 = new Option(`Ke: ${w.name}`, w.id);
+        fromSel.add(opt1);
+        toSel.add(opt2);
+      });
+
+      const firstUnlocked = state.wallets.find(w => !isLocked(w));
+      if (fromSel.querySelector(`option[value="${prevFrom}"]:not(:disabled)`)) fromSel.value = prevFrom;
+      else if (firstUnlocked) fromSel.value = firstUnlocked.id;
+
+      if (state.wallets.some(w => w.id === prevTo)) toSel.value = prevTo;
+      else {
+        const lebaran = state.wallets.find(w => w.id === "lebaran");
+        if (lebaran) toSel.value = lebaran.id;
+      }
+    }
+
+    function renderApp() {
+      document.getElementById("acctLabel").textContent = state.accountName || "among us_551";
+      document.getElementById("passLabel").textContent = state.password || "1234567890";
+
+      const totalAll = state.wallets.reduce((s, w) => s + getSaldo(w), 0);
+      document.getElementById("totalAll").textContent = fmt(totalAll);
+
+      const grid = document.getElementById("walletsGrid");
+      grid.innerHTML = "";
+      state.wallets.forEach(w => {
+        const saldo = getSaldo(w);
+        const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, saldo) / (w.target || 1)) * 100)));
+        const locked = isLocked(w);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.walletId = w.id;
+        btn.className = "wallet-card" + (w.id === state.activeId ? " active" : "") + (locked ? " locked" : "");
+        btn.innerHTML = `
+          <div class="muted">${w.name}</div>
+          <div class="saldo-sm">${fmt(saldo)}</div>
+          <div class="muted">Target ${fmt(w.target)} (${pct}%)</div>
+          <div class="bar"><div style="width:${pct}%"></div></div>
+          <div class="badge ${locked ? "" : "open"}">${locked ? `Terkunci s/d ${w.unlockDate}` : "Siap dipakai"}</div>
+        `;
+        grid.appendChild(btn);
+      });
+
+      renderSelects();
+
+      const active = getActive();
+      state.activeId = active.id;
+      const locked = isLocked(active);
+      const activeSaldo = getSaldo(active);
+      const activePct = Math.max(0, Math.min(100, Math.round((Math.max(0, activeSaldo) / (active.target || 1)) * 100)));
+
+      document.getElementById("activeName").textContent = active.name;
+      document.getElementById("histWalletName").textContent = active.name;
+      document.getElementById("activeTarget").textContent = `Saldo: ${fmt(activeSaldo)} / Target: ${fmt(active.target)} (${activePct}%)`;
+      document.getElementById("activeBar").style.width = activePct + "%";
+
+      const lockNotice = document.getElementById("lockNotice");
+      const typeSel = document.getElementById("type");
+      const outOpt = typeSel.querySelector('option[value="out"]');
+      if (locked) {
+        lockNotice.style.display = "block";
+        lockNotice.textContent = `Amplop ini masih terkunci sampai ${active.unlockDate} karena belum waktunya Lebaran. Kamu tetap bisa kirim dana masuk/transfer ke sini, tapi pengeluaran dikunci.`;
+        typeSel.value = "in";
+        if (outOpt) outOpt.disabled = true;
+      } else {
+        lockNotice.style.display = "none";
+        if (outOpt) outOpt.disabled = false;
+      }
+
+      const filter = document.getElementById("filterCat").value;
+      const list = document.getElementById("txList");
+      const items = [...active.tx].reverse().filter(t => filter === "ALL" || t.category === filter);
+      list.innerHTML = items.length ? "" : '<li class="muted">Belum ada transaksi di celengan/amplop ini.</li>';
+      items.forEach(t => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <div>
+            <div>${t.note} <span class="tag">${t.category || "Tabungan"}</span></div>
+            <div class="muted">${t.date}</div>
+          </div>
+          <div class="${t.type === "in" ? "plus" : "minus"}">${t.type === "in" ? "+" : "-"}${fmt(t.amount)}</div>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById("walletsGrid").addEventListener("click", e => {
+      const card = e.target.closest("[data-wallet-id]");
+      if (!card) return;
+      state.activeId = card.dataset.walletId;
+      saveState();
+      showToast("Celengan aktif diganti.");
+    });
+
+    document.getElementById("switchAcctBtn").addEventListener("click", () => {
+      const custom = prompt("Nama akun otomatis baru (kosongkan untuk acak):", `among us_${Math.floor(100 + Math.random() * 900)}`);
+      if (custom === null) return;
+      const name = custom.trim() || `among us_${Math.floor(100 + Math.random() * 900)}`;
+      const pass = randomPass(10);
+      if (!confirm(`Buat akun otomatis "${name}" dengan password ${pass} dan saldo awal Rp 5.000?`)) return;
+      state = makeDefaultState(name, pass);
+      saveState();
+      showToast(`Akun ${name} dibuat (saldo awal Rp 5.000).`);
+    });
+
+    document.getElementById("transferForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const fromId = document.getElementById("fromWallet").value;
+      const toId = document.getElementById("toWallet").value;
+      const amount = Number(document.getElementById("tfAmount").value);
+      const extraNote = document.getElementById("tfNote").value.trim();
+
+      if (fromId === toId) return showToast("Pengirim dan penerima tidak boleh sama.");
+      const fromW = state.wallets.find(w => w.id === fromId);
+      const toW = state.wallets.find(w => w.id === toId);
+      if (!fromW || !toW || amount <= 0) return;
+
+      if (isLocked(fromW)) return showToast(`"${fromW.name}" terkunci s/d ${fromW.unlockDate}.`);
+      if (getSaldo(fromW) < amount) return showToast(`Saldo "${fromW.name}" tidak cukup.`);
+
+      const now = new Date().toLocaleString("id-ID");
+      const suffix = extraNote ? ` — ${extraNote}` : "";
+      fromW.tx.push({ amount, type: "out", note: `Transfer ke ${toW.name}${suffix}`, category: "Transfer", date: now });
+      toW.tx.push({ amount, type: "in", note: `Transfer dari ${fromW.name}${suffix}`, category: "Transfer", date: now });
+
+      document.getElementById("tfAmount").value = "";
+      document.getElementById("tfNote").value = "";
+      state.activeId = toW.id;
+      saveState();
+      showToast(`Transfer ${fmt(amount)} ke ${toW.name} berhasil.`);
+    });
+
+    document.getElementById("txForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const active = getActive();
+      const amount = Number(document.getElementById("amount").value);
+      const type = document.getElementById("type").value;
+      const note = document.getElementById("note").value.trim();
+      const category = document.getElementById("category").value;
+
+      if (type === "out" && isLocked(active)) return showToast(`Pengeluaran dikunci s/d ${active.unlockDate}.`);
+      if (type === "out" && getSaldo(active) < amount) return showToast("Saldo tidak cukup.");
+
+      active.tx.push({ amount, type, note, category, date: new Date().toLocaleString("id-ID") });
+      e.target.reset();
+      saveState();
+      showToast("Transaksi tersimpan.");
+    });
+
+    document.getElementById("addWalletBtn").addEventListener("click", () => {
+      const name = prompt("Nama celengan atau amplop baru:");
+      if (!name || !name.trim()) return;
+      const target = Number(prompt("Target tabungan (angka saja):", "500000")) || 500000;
+      const unlock = prompt("Tanggal buka kunci (YYYY-MM-DD, kosongkan jika bebas dipakai):", "");
+      const id = "w_" + Date.now();
+      state.wallets.push({ id, name: name.trim(), target, unlockDate: unlock && unlock.trim() ? unlock.trim() : null, tx: [] });
+      state.activeId = id;
+      saveState();
+      showToast(`Celengan "${name.trim()}" ditambahkan.`);
+    });
+
+    document.getElementById("editTargetBtn").addEventListener("click", () => {
+      const active = getActive();
+      const val = Number(prompt("Target baru untuk " + active.name + ":", active.target));
+      if (val > 0) { active.target = val; saveState(); showToast("Target diperbarui."); }
+    });
+
+    document.getElementById("editUnlockBtn").addEventListener("click", () => {
+      const active = getActive();
+      const val = prompt("Tanggal buka kunci (YYYY-MM-DD, kosongkan untuk melepas kunci):", active.unlockDate || "");
+      if (val === null) return;
+      active.unlockDate = val.trim() ? val.trim() : null;
+      
