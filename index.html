@@ -20,7 +20,6 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
     .wrap { max-width: 840px; margin: 0 auto; display: grid; gap: 14px; }
-    .auth-box { max-width: 440px; margin: 48px auto; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .wallet-card {
@@ -56,7 +55,6 @@
     .muted { color: var(--muted); font-size: .88rem; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .stack { display: grid; gap: 10px; }
     input, select, button {
       padding: 11px 12px;
       border-radius: 11px;
@@ -94,38 +92,32 @@
       font-size: .9rem;
       margin-top: 10px;
     }
-    .err { color: #fca5a5; font-size: .88rem; }
+    .acct-pill {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: .86rem;
+      color: #cbd5e1;
+      margin-top: 8px;
+      display: inline-block;
+    }
     @media (max-width: 560px) { form { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <!-- LAYAR SIGN IN / DAFTAR REKENING -->
-  <div class="auth-box card" id="authView">
-    <div class="muted">Ronola Vault</div>
-    <h2 style="margin:4px 0 6px;">Sign In Rekening</h2>
-    <div class="muted" style="margin-bottom:14px;">
-      Masukkan nama rekening dan password minimal 8 karakter. Jika belum ada, akun baru akan dibuat di browser ini.
-    </div>
-    <form id="authForm" class="stack" style="grid-template-columns:1fr;">
-      <input type="text" id="acctName" placeholder="Nama rekening (misal: Rafassya)" required />
-      <input type="password" id="acctPass" placeholder="Password (minimal 8 karakter)" minlength="8" required />
-      <div class="err" id="authErr"></div>
-      <button type="submit">Masuk / Buat Rekening</button>
-    </form>
-  </div>
-
-  <!-- LAYAR UTAMA VAULT -->
-  <div class="wrap" id="appView" style="display:none;">
+  <div class="wrap" id="appView">
     <div class="card">
       <div class="row">
         <div>
-          <div class="muted">Rekening Aktif: <strong id="acctLabel">-</strong></div>
+          <div class="muted">Rekening Otomatis Aktif: <strong id="acctLabel">among us_551</strong></div>
+          <div class="acct-pill">Pass lokal tersimpan: <code id="passLabel">1234567890</code></div>
           <div class="saldo-big" id="totalAll">Rp 0</div>
           <div class="muted">Total Gabungan Semua Celengan & Amplop</div>
         </div>
         <div class="row">
           <button type="button" class="btn-blue" id="addWalletBtn">+ Celengan Baru</button>
-          <button type="button" class="btn-ghost" id="logoutBtn">Logout</button>
+          <button type="button" class="btn-ghost" id="switchAcctBtn">Buat Akun Otomatis Baru</button>
         </div>
       </div>
       <div class="grid-2" id="walletsGrid" style="margin-top:12px;"></div>
@@ -142,7 +134,7 @@
         <button type="submit" class="btn-amber" style="grid-column:1 / -1;">Kirim Transfer</button>
       </form>
       <div class="muted" style="margin-top:8px;">
-        Catatan: Amplop terkunci tetap bisa menerima transfer masuk, tapi tidak bisa dipakai keluar atau jadi pengirim sebelum tanggal buka.
+        Amplop terkunci tetap bisa menerima transfer masuk, tapi tidak bisa dipakai keluar atau jadi pengirim sebelum tanggal buka.
       </div>
     </div>
 
@@ -203,17 +195,21 @@
   </div>
 
   <script>
-    const ACCOUNTS_KEY = "ronola_vault_accounts_v1";
+    const VAULT_KEY = "ronola_auto_vault_v1";
+    const DEFAULT_LEBARAN_UNLOCK = "2027-03-20";
     const fmt = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
 
-    // Perkiraan tanggal 1 Syawal 1448 H (Maret 2027) sebagai default amplop terkunci
-    const DEFAULT_LEBARAN_UNLOCK = "2027-03-20";
+    function randomPass(len = 10) {
+      const chars = "0123456789";
+      let out = "";
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
 
-    let accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
-    let currentAcctKey = null;
-
-    function makeDefaultVault() {
+    function makeDefaultState(accountName = "among us_551", password = "1234567890") {
       return {
+        accountName,
+        password,
         activeId: "ronola",
         wallets: [
           { id: "ronola", name: "Ronola Wallet", target: 500000, unlockDate: null, tx: [] },
@@ -223,9 +219,10 @@
       };
     }
 
-    async function hashPass(pass) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    let state = JSON.parse(localStorage.getItem(VAULT_KEY) || "null");
+    if (!state || !Array.isArray(state.wallets) || !state.wallets.length) {
+      state = makeDefaultState("among us_551", "1234567890");
+      localStorage.setItem(VAULT_KEY, JSON.stringify(state));
     }
 
     function isLocked(w) {
@@ -234,69 +231,30 @@
       return today < w.unlockDate;
     }
 
-    function getVault() {
-      return accounts[currentAcctKey].vault;
-    }
-
     function getSaldo(w) {
       return w.tx.reduce((s, t) => t.type === "in" ? s + t.amount : s - t.amount, 0);
     }
 
     function getActive() {
-      const v = getVault();
-      return v.wallets.find(w => w.id === v.activeId) || v.wallets[0];
+      return state.wallets.find(w => w.id === state.activeId) || state.wallets[0];
     }
 
-    function saveAccounts() {
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+    function saveState() {
+      localStorage.setItem(VAULT_KEY, JSON.stringify(state));
       renderApp();
     }
 
-    document.getElementById("authForm").addEventListener("submit", async e => {
-      e.preventDefault();
-      const rawName = document.getElementById("acctName").value.trim();
-      const pass = document.getElementById("acctPass").value;
-      const errEl = document.getElementById("authErr");
-      errEl.textContent = "";
-
-      if (pass.length < 8) {
-        errEl.textContent = "Password minimal 8 karakter.";
-        return;
-      }
-
-      const key = rawName.toLowerCase();
-      const passHash = await hashPass(pass);
-
-      if (accounts[key]) {
-        if (accounts[key].passHash !== passHash) {
-          errEl.textContent = "Password salah untuk rekening ini.";
-          return;
-        }
-      } else {
-        accounts[key] = {
-          displayName: rawName,
-          passHash,
-          vault: makeDefaultVault()
-        };
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-      }
-
-      currentAcctKey = key;
-      document.getElementById("authView").style.display = "none";
-      document.getElementById("appView").style.display = "grid";
-      document.getElementById("acctLabel").textContent = accounts[key].displayName;
-      renderApp();
-    });
-
-    document.getElementById("logoutBtn").addEventListener("click", () => {
-      currentAcctKey = null;
-      document.getElementById("acctPass").value = "";
-      document.getElementById("appView").style.display = "none";
-      document.getElementById("authView").style.display = "block";
+    document.getElementById("switchAcctBtn").addEventListener("click", () => {
+      const custom = prompt("Nama akun otomatis baru (kosongkan untuk acak):", `among us_${Math.floor(100 + Math.random() * 900)}`);
+      if (custom === null) return;
+      const name = custom.trim() || `among us_${Math.floor(100 + Math.random() * 900)}`;
+      const pass = randomPass(10);
+      if (!confirm(`Buat akun otomatis "${name}" dengan password ${pass}? Saldo & riwayat lama akan diganti (export JSON dulu kalau perlu).`)) return;
+      state = makeDefaultState(name, pass);
+      saveState();
     });
 
     function renderSelects() {
-      const v = getVault();
       const fromSel = document.getElementById("fromWallet");
       const toSel = document.getElementById("toWallet");
       const prevFrom = fromSel.value;
@@ -304,7 +262,7 @@
 
       fromSel.innerHTML = "";
       toSel.innerHTML = "";
-      v.wallets.forEach(w => {
+      state.wallets.forEach(w => {
         const locked = isLocked(w);
         const opt1 = new Option(`Dari: ${w.name} (${fmt(getSaldo(w))})${locked ? " [TERKUNCI]" : ""}`, w.id);
         opt1.disabled = locked;
@@ -313,30 +271,32 @@
         toSel.add(opt2);
       });
 
-      const firstUnlocked = v.wallets.find(w => !isLocked(w));
+      const firstUnlocked = state.wallets.find(w => !isLocked(w));
       if (fromSel.querySelector(`option[value="${prevFrom}"]:not(:disabled)`)) fromSel.value = prevFrom;
       else if (firstUnlocked) fromSel.value = firstUnlocked.id;
 
-      if (v.wallets.some(w => w.id === prevTo)) toSel.value = prevTo;
+      if (state.wallets.some(w => w.id === prevTo)) toSel.value = prevTo;
       else {
-        const lebaran = v.wallets.find(w => w.id === "lebaran");
+        const lebaran = state.wallets.find(w => w.id === "lebaran");
         if (lebaran) toSel.value = lebaran.id;
       }
     }
 
     function renderApp() {
-      const v = getVault();
-      const totalAll = v.wallets.reduce((s, w) => s + getSaldo(w), 0);
+      document.getElementById("acctLabel").textContent = state.accountName || "among us_551";
+      document.getElementById("passLabel").textContent = state.password || "1234567890";
+
+      const totalAll = state.wallets.reduce((s, w) => s + getSaldo(w), 0);
       document.getElementById("totalAll").textContent = fmt(totalAll);
 
       const grid = document.getElementById("walletsGrid");
       grid.innerHTML = "";
-      v.wallets.forEach(w => {
+      state.wallets.forEach(w => {
         const saldo = getSaldo(w);
         const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, saldo) / (w.target || 1)) * 100)));
         const locked = isLocked(w);
         const div = document.createElement("div");
-        div.className = "wallet-card" + (w.id === v.activeId ? " active" : "") + (locked ? " locked" : "");
+        div.className = "wallet-card" + (w.id === state.activeId ? " active" : "") + (locked ? " locked" : "");
         div.innerHTML = `
           <div class="muted">${w.name}</div>
           <div class="saldo-sm">${fmt(saldo)}</div>
@@ -344,14 +304,14 @@
           <div class="bar"><div style="width:${pct}%"></div></div>
           <div class="badge ${locked ? "" : "open"}">${locked ? `Terkunci s/d ${w.unlockDate}` : "Siap dipakai"}</div>
         `;
-        div.onclick = () => { v.activeId = w.id; saveAccounts(); };
+        div.onclick = () => { state.activeId = w.id; saveState(); };
         grid.appendChild(div);
       });
 
       renderSelects();
 
       const active = getActive();
-      v.activeId = active.id;
+      state.activeId = active.id;
       const locked = isLocked(active);
       const activeSaldo = getSaldo(active);
       const activePct = Math.max(0, Math.min(100, Math.round((Math.max(0, activeSaldo) / (active.target || 1)) * 100)));
@@ -392,15 +352,14 @@
 
     document.getElementById("transferForm").addEventListener("submit", e => {
       e.preventDefault();
-      const v = getVault();
       const fromId = document.getElementById("fromWallet").value;
       const toId = document.getElementById("toWallet").value;
       const amount = Number(document.getElementById("tfAmount").value);
       const extraNote = document.getElementById("tfNote").value.trim();
 
       if (fromId === toId) return alert("Celengan pengirim dan penerima tidak boleh sama.");
-      const fromW = v.wallets.find(w => w.id === fromId);
-      const toW = v.wallets.find(w => w.id === toId);
+      const fromW = state.wallets.find(w => w.id === fromId);
+      const toW = state.wallets.find(w => w.id === toId);
       if (!fromW || !toW || amount <= 0) return;
 
       if (isLocked(fromW)) return alert(`"${fromW.name}" sedang terkunci sampai ${fromW.unlockDate}.`);
@@ -413,8 +372,8 @@
 
       document.getElementById("tfAmount").value = "";
       document.getElementById("tfNote").value = "";
-      v.activeId = toW.id;
-      saveAccounts();
+      state.activeId = toW.id;
+      saveState();
     });
 
     document.getElementById("txForm").addEventListener("submit", e => {
@@ -425,34 +384,29 @@
       const note = document.getElementById("note").value.trim();
       const category = document.getElementById("category").value;
 
-      if (type === "out" && isLocked(active)) {
-        return alert(`Pengeluaran dikunci sampai ${active.unlockDate}.`);
-      }
-      if (type === "out" && getSaldo(active) < amount) {
-        return alert("Saldo tidak cukup.");
-      }
+      if (type === "out" && isLocked(active)) return alert(`Pengeluaran dikunci sampai ${active.unlockDate}.`);
+      if (type === "out" && getSaldo(active) < amount) return alert("Saldo tidak cukup.");
 
       active.tx.push({ amount, type, note, category, date: new Date().toLocaleString("id-ID") });
       e.target.reset();
-      saveAccounts();
+      saveState();
     });
 
     document.getElementById("addWalletBtn").addEventListener("click", () => {
-      const v = getVault();
       const name = prompt("Nama celengan atau amplop baru:");
       if (!name || !name.trim()) return;
       const target = Number(prompt("Target tabungan (angka saja):", "500000")) || 500000;
       const unlock = prompt("Tanggal buka kunci (YYYY-MM-DD, kosongkan jika bebas dipakai):", "");
       const id = "w_" + Date.now();
-      v.wallets.push({ id, name: name.trim(), target, unlockDate: unlock && unlock.trim() ? unlock.trim() : null, tx: [] });
-      v.activeId = id;
-      saveAccounts();
+      state.wallets.push({ id, name: name.trim(), target, unlockDate: unlock && unlock.trim() ? unlock.trim() : null, tx: [] });
+      state.activeId = id;
+      saveState();
     });
 
     document.getElementById("editTargetBtn").addEventListener("click", () => {
       const active = getActive();
       const val = Number(prompt("Target baru untuk " + active.name + ":", active.target));
-      if (val > 0) { active.target = val; saveAccounts(); }
+      if (val > 0) { active.target = val; saveState(); }
     });
 
     document.getElementById("editUnlockBtn").addEventListener("click", () => {
@@ -460,79 +414,41 @@
       const val = prompt("Tanggal buka kunci (YYYY-MM-DD, kosongkan untuk melepas kunci):", active.unlockDate || "");
       if (val === null) return;
       active.unlockDate = val.trim() ? val.trim() : null;
-      saveAccounts();
+      saveState();
     });
 
     document.getElementById("exportBtn").addEventListener("click", () => {
-      const payload = { account: accounts[currentAcctKey].displayName, vault: getVault() };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "applica
-async function hashPass(pass) {
-  if (window.crypto && crypto.subtle && window.isSecureContext) {
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-  }
-  // Fallback untuk konteks lokal non-HTTPS (bukan kriptografi kuat, khusus vault lokal)
-  let h = 2166136261;
-  for (let i = 0; i < pass.length; i++) {
-    h ^= pass.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return "fb_" + (h >>> 0).toString(16);
-}
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `ronola-vault-${(state.accountName || "auto").replace(/\s+/g, "_")}.json`;
+      a.click();
+    });
 
-document.getElementById("authForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const rawName = document.getElementById("acctName").value.trim();
-  const pass = document.getElementById("acctPass").value;
-  const errEl = document.getElementById("authErr");
-  errEl.textContent = "";
-
-  if (!rawName) {
-    errEl.textContent = "Nama rekening wajib diisi.";
-    return;
-  }
-  if (pass.length < 8) {
-    errEl.textContent = "Password minimal 8 karakter.";
-    return;
-  }
-
-  try {
-    const key = rawName.toLowerCase();
-    const passHash = await hashPass(pass);
-
-    if (accounts[key]) {
-      if (accounts[key].passHash !== passHash) {
-        errEl.textContent = "Password salah untuk rekening ini.";
-        return;
-      }
-    } else {
-      accounts[key] = {
-        displayName: rawName,
-        passHash,
-        vault: makeDefaultVault()
+    document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+    document.getElementById("importFile").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const nextVault = parsed.vault || parsed;
+          if (Array.isArray(nextVault.wallets)) {
+            state = {
+              accountName: parsed.accountName || parsed.account || state.accountName,
+              password: parsed.password || state.password,
+              activeId: nextVault.activeId || nextVault.wallets[0]?.id || "ronola",
+              wallets: nextVault.wallets
+            };
+            saveState();
+          } else alert("Format JSON tidak sesuai.");
+        } catch { alert("File JSON tidak valid."); }
       };
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-    }
+      reader.readAsText(file);
+    });
 
-    currentAcctKey = key;
-    document.getElementById("authView").style.display = "none";
-    document.getElementById("appView").style.display = "grid";
-    document.getElementById("acctLabel").textContent = accounts[key].displayName;
-    renderApp();
-  } catch (err) {
-    errEl.textContent = "Gagal memproses login: " + (err?.message || "cek konsol browser.");
-  }
-});
-async function hashPass(pass) {
-  if (window.crypto && crypto.subtle && window.isSecureContext) {
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-  }
-  let h = 2166136261;
-  for (let i = 0; i < pass.length; i++) {
-    h ^= pass.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return "fb_" + (h >>> 0).toString(16);
-}
-      
+    document.getElementById("clearActiveBtn").addEventListener("click", () => {
+      const active = getActive();
+      if (isLocked(active)) return alert(`Tidak bisa direset saat terkunci sampai ${active.unlockDate}.`);
+      if (confirm(`Hapus semua transaksi 
