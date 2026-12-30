@@ -2,221 +2,399 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ronola Vault Lite</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Ronola Backrooms — Custom Story</titl
   <style>
-    *{box-sizing:border-box;font-family:system-ui,sans-serif}
-    body{margin:0;background:#0b1120;color:#f8fafc;padding:16px}
-    .wrap{max-width:760px;margin:0 auto;display:grid;gap:12px}
-    .card{background:#111c33;border:1px solid #26385d;border-radius:14px;padding:14px}
-    .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
-    .wbtn{background:#182746;color:#f8fafc;border:1px solid #26385d;border-radius:12px;padding:12px;text-align:left;cursor:pointer}
-    .wbtn.active{border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8}
-    .big{font-size:1.8rem;font-weight:800}
-    .muted{color:#94a3b8;font-size:.86rem}
-    .pill{font-size:.75rem;padding:2px 8px;border-radius:999px;display:inline-block;margin-top:6px}
-    .lock{background:#451a03;color:#fde68a}
-    .open{background:#052e16;color:#86efac}
-    input,select,button{padding:10px 12px;border-radius:10px;border:1px solid #26385d;background:#0b1120;color:#f8fafc;font-size:.95rem}
-    form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    button.primary{background:#22c55e;color:#052e16;font-weight:700;border:none;cursor:pointer}
-    button.amber{background:#f59e0b;color:#451a03;font-weight:700;border:none;cursor:pointer}
-    button.ghost{background:#1e293b;color:#f8fafc;cursor:pointer}
-    ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
-    li{display:flex;justify-content:space-between;background:#0b1120;padding:10px 12px;border-radius:10px;border:1px solid #1e293b}
-    .in{color:#22c55e;font-weight:700}.out{color:#ef4444;font-weight:700}
-    .msg{background:#0f172a;border:1px solid #38bdf8;color:#bae6fd;padding:10px 12px;border-radius:10px;font-size:.9rem}
-    @media(max-width:540px){form{grid-template-columns:1fr}}
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    body { margin: 0; background: #09090b; color: #fef08a; font-family: system-ui, sans-serif; overflow: hidden; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    .hud {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none;
+    }
+    .box {
+      background: rgba(24, 24, 27, 0.84); border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 10px; padding: 8px 12px; font-size: 0.88rem; line-height: 1.4;
+    }
+    .controls {
+      position: fixed; bottom: 16px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+    }
+    .pad { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; pointer-events: auto; }
+    .actions { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+    button {
+      background: rgba(39, 39, 42, 0.92); color: #fef08a; border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 12px; padding: 12px 14px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    }
+    button:active { background: #eab308; color: #18181b; }
+    .overlay {
+      position: fixed; inset: 0; background: rgba(9, 9, 11, 0.94);
+      display: none; flex-direction: column; justify-content: center; align-items: center; gap: 14px;
+      text-align: center; padding: 24px; z-index: 20;
+    }
+    .overlay.show { display: flex; }
+    .overlay h1 { margin: 0; font-size: 1.9rem; color: #facc15; }
+    .overlay p { margin: 0; max-width: 480px; color: #e4e4e7; line-height: 1.5; white-space: pre-line; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <div class="row">
-        <div>
-          <div class="muted">Auto Account: <strong id="acct">among us_551</strong> · Pass: <code id="pass">1234567890</code></div>
-          <div class="big" id="total">Rp 5.000</div>
-        </div>
-        <button type="button" class="ghost" id="newAcctBtn">New Account</button>
-      </div>
-      <div class="grid" id="wallets"></div>
+  <canvas id="view"></canvas>
+
+  <div class="hud">
+    <div class="box">
+      <div id="lvlHud">Level 0</div>
+      <div>Keys: <strong id="keysHud">0 / 3</strong></div>
+      <div>Stamina: <strong id="stamHud">100%</strong></div>
     </div>
+    <div class="box">Entity: <strong id="distHud">--</strong></div>
+  </div>
 
-    <div class="msg" id="msg">Ready. Starting balance of Rp 5.000 has been added to Ronola Wallet.</div>
-
-    <div class="card">
-      <div style="font-weight:700;margin-bottom:8px">Transfer Between Wallets</div>
-      <form id="tfForm">
-        <select id="fromW"></select>
-        <select id="toW"></select>
-        <input type="number" id="tfAmt" placeholder="Transfer amount" min="1" required />
-        <button type="submit" class="amber">Send Transfer</button>
-      </form>
+  <div class="controls">
+    <div class="pad">
+      <div></div>
+      <button data-key="up">▲</button>
+      <div></div>
+      <button data-key="left">◀</button>
+      <button data-key="down">▼</button>
+      <button data-key="right">▶</button>
     </div>
-
-    <div class="card">
-      <div class="row" style="margin-bottom:8px">
-        <strong id="activeTitle">Ronola Wallet</strong>
-        <span class="muted" id="activeInfo">Balance Rp 5.000</span>
-      </div>
-      <form id="txForm">
-        <input type="number" id="txAmt" placeholder="Amount" min="1" required />
-        <select id="txType">
-          <option value="in">Deposit (+)</option>
-          <option value="out">Withdraw (-)</option>
-        </select>
-        <input type="text" id="txNote" placeholder="Note" required />
-        <button type="submit" class="primary">Save</button>
-      </form>
-      <div class="row" style="margin-top:8px">
-        <button type="button" class="ghost" id="exportBtn">Export JSON</button>
-        <button type="button" class="ghost" id="resetBtn">Reset Account</button>
-      </div>
-      <ul id="hist"></ul>
+    <div class="actions">
+      <button id="sprintBtn">SPRINT</button>
+      <button id="lightBtn">LIGHT: ON</button>
     </div>
   </div>
 
-  <script>
-    const KEY = "ronola_vault_lite_en_v1";
-    const LOCK_DATE = "2027-03-20";
-    const fmt = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
-    const msg = t => { document.getElementById("msg").textContent = t; };
+  <div class="overlay show" id="overlay">
+    <h1 id="ovTitle">Level 0</h1>
+    <p id="ovDesc">Loading story...</p>
+    <button id="ovBtn">Enter Level</button>
+  </div>
 
-    function freshState(name = "among us_551", pass = "1234567890") {
-      const now = new Date().toLocaleString("en-US");
-      return {
-        acct: name,
-        pass,
-        active: "ronola",
-        wallets: [
-          { id: "ronola", name: "Ronola Wallet", lock: null, tx: [{ type: "in", amt: 5000, note: "Welcome bonus balance", date: now }] },
-          { id: "lebaran", name: "Eid Envelope", lock: LOCK_DATE, tx: [] },
-          { id: "tools", name: "Device & Hosting", lock: null, tx: [] }
+  <script>
+    // =====================================================
+    // EDIT CERITA & LEVEL DI SINI (tambah sebanyak yang kamu mau)
+    // =====================================================
+    const LEVELS = [
+      {
+        title: "Level 0 — The Lobby",
+        story: "Tulis cerita awalmu di sini.\nCari 3 kunci biru untuk membuka pintu keluar.",
+        wallColor: [234, 179, 8],      // Kuning khas Level 0
+        ceilColor: "#3f3a18",
+        floorColor: "#292511",
+        entityColor: "#ef4444",
+        entitySpeed: 1.35,
+        map: [
+          "111111111111111",
+          "100000100000001",
+          "101110101111101",
+          "101000000001001",
+          "101011111101021",
+          "100000000100001",
+          "111101110111011",
+          "100001000000001",
+          "101111011111101",
+          "100000010000001",
+          "101101110101101",
+          "100000000100001",
+          "111111111111111"
+        ],
+        keys: [
+          { x: 3.5, y: 3.5 },
+          { x: 10.5, y: 1.5 },
+          { x: 5.5, y: 11.5 }
         ]
-      };
+      },
+      {
+        title: "Level 1 — Habitable Zone",
+        story: "Tulis cerita Level 1 buatanmu di sini.\nLorong lebih gelap, dan entity sedikit lebih cepat.",
+        wallColor: [148, 163, 184],    // Abu-abu beton
+        ceilColor: "#1e293b",
+        floorColor: "#0f172a",
+        entityColor: "#f97316",
+        entitySpeed: 1.55,
+        map: [
+          "111111111111111",
+          "100000000010001",
+          "101111101010101",
+          "100000101000101",
+          "111110101110101",
+          "100000000010021",
+          "101111111011101",
+          "100000001000001",
+          "101101101111101",
+          "100001000000001",
+          "111111111111111"
+        ],
+        keys: [
+          { x: 13.5, y: 1.5 },
+          { x: 1.5, y: 5.5 },
+          { x: 9.5, y: 9.5 }
+        ]
+      },
+      {
+        title: "Final Level — The Exit",
+        story: "Tulis cerita level terakhir buatanmu di sini.\nIni kesempatan terakhir untuk keluar.",
+        wallColor: [190, 24, 93],      // Merah gelap / klimaks
+        ceilColor: "#311020",
+        floorColor: "#1a0a12",
+        entityColor: "#ffffff",
+        entitySpeed: 1.75,
+        map: [
+          "111111111111111",
+          "100010000000001",
+          "101010111111101",
+          "101000100000101",
+          "101111101110101",
+          "100000001210001",
+          "111110111011101",
+          "100000000000001",
+          "111111111111111"
+        ],
+        keys: [
+          { x: 1.5, y: 7.5 },
+          { x: 13.5, y: 1.5 },
+          { x: 13.5, y: 7.5 }
+        ]
+      }
+    ];
+
+    const FINAL_ENDING = {
+      title: "YOU ESCAPED!",
+      story: "Tulis ending ceritamu di sini.\nKamu berhasil melewati semua level Ronola Backrooms."
+    };
+
+    const canvas = document.getElementById("view");
+    const ctx = canvas.getContext("2d");
+    const overlay = document.getElementById("overlay");
+    const ovTitle = document.getElementById("ovTitle");
+    const ovDesc = document.getElementById("ovDesc");
+    const ovBtn = document.getElementById("ovBtn");
+
+    const input = { up: false, down: false, left: false, right: false, sprint: false };
+    let lightOn = true;
+    let levelIndex = 0;
+    let paused = true;
+    let player, entity, keys, flicker, mode = "intro";
+
+    function currentLevel() { return LEVELS[levelIndex]; }
+
+    function showOverlay(title, desc, btnText, nextMode) {
+      mode = nextMode;
+      paused = true;
+      ovTitle.textContent = title;
+      ovDesc.textContent = desc;
+      ovBtn.textContent = btnText;
+      overlay.classList.add("show");
     }
 
-    let mem = freshState();
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (saved && Array.isArray(saved.wallets) && saved.wallets.length) mem = saved;
-    } catch {}
+    function loadLevel(idx, showStory = true) {
+      levelIndex = idx;
+      const lvl = currentLevel();
+      player = { x: 1.5, y: 1.5, angle: 0, stamina: 100 };
+      const map = lvl.map;
+      entity = { x: map[0].length - 1.5, y: map.length - 1.5, speed: lvl.entitySpeed };
+      keys = lvl.keys.map(k => ({ x: k.x, y: k.y, taken: false }));
+      flicker = 1;
+      document.getElementById("lvlHud").textContent = lvl.title;
+      if (showStory) showOverlay(lvl.title, lvl.story, "Enter Level", "intro");
+      else { paused = false; overlay.classList.remove("show"); }
+    }
 
-    const isLocked = w => !!(w.lock && new Date().toISOString().slice(0, 10) < w.lock);
-    const balance = w => w.tx.reduce((s, t) => t.type === "in" ? s + t.amt : s - t.amt, 0);
-    const activeW = () => mem.wallets.find(w => w.id === mem.active) || mem.wallets[0];
+    ovBtn.addEventListener("click", () => {
+      if (mode === "intro") {
+        paused = false;
+        overlay.classList.remove("show");
+      } else if (mode === "caught") {
+        loadLevel(levelIndex, false);
+      } else if (mode === "ending") {
+        loadLevel(0, true);
+      }
+    });
 
-    function save() {
-      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {}
-      render();
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function isWall(x, y) {
+      const map = currentLevel().map;
+      const mx = Math.floor(x), my = Math.floor(y);
+      if (my < 0 || my >= map.length || mx < 0 || mx >= map[0].length) return true;
+      const t = map[my][mx];
+      if (t === "1") return true;
+      if (t === "2") return keys.some(k => !k.taken);
+      return false;
+    }
+
+    function bindHold(el, prop) {
+      const on = e => { e.preventDefault(); input[prop] = true; };
+      const off = e => { e.preventDefault(); input[prop] = false; };
+      el.addEventListener("pointerdown", on);
+      el.addEventListener("pointerup", off);
+      el.addEventListener("pointercancel", off);
+      el.addEventListener("pointerleave", off);
+    }
+
+    document.querySelectorAll("[data-key]").forEach(btn => bindHold(btn, btn.dataset.key));
+    bindHold(document.getElementById("sprintBtn"), "sprint");
+    document.getElementById("lightBtn").addEventListener("click", () => {
+      lightOn = !lightOn;
+      document.getElementById("lightBtn").textContent = "LIGHT: " + (lightOn ? "ON" : "OFF");
+    });
+
+    window.addEventListener("keydown", e => {
+      const k = e.key.toLowerCase();
+      if (k === "w" || e.key === "ArrowUp") input.up = true;
+      if (k === "s" || e.key === "ArrowDown") input.down = true;
+      if (k === "a" || e.key === "ArrowLeft") input.left = true;
+      if (k === "d" || e.key === "ArrowRight") input.right = true;
+      if (k === "shift") input.sprint = true;
+      if (k === "f") { lightOn = !lightOn; document.getElementById("lightBtn").textContent = "LIGHT: " + (lightOn ? "ON" : "OFF"); }
+    });
+    window.addEventListener("keyup", e => {
+      const k = e.key.toLowerCase();
+      if (k === "w" || e.key === "ArrowUp") input.up = false;
+      if (k === "s" || e.key === "ArrowDown") input.down = false;
+      if (k === "a" || e.key === "ArrowLeft") input.left = false;
+      if (k === "d" || e.key === "ArrowRight") input.right = false;
+      if (k === "shift") input.sprint = false;
+    });
+
+    function update(dt) {
+      if (paused) return;
+      const lvl = currentLevel();
+      const rotSpeed = 2.4;
+      if (input.left) player.angle -= rotSpeed * dt;
+      if (input.right) player.angle += rotSpeed * dt;
+
+      const moving = input.up || input.down;
+      const canSprint = input.sprint && moving && player.stamina > 2;
+      const speed = canSprint ? 3.5 : 2.1;
+      if (canSprint) player.stamina = Math.max(0, player.stamina - 34 * dt);
+      else player.stamina = Math.min(100, player.stamina + 18 * dt);
+
+      const dir = (input.up ? 1 : 0) - (input.down ? 1 : 0);
+      if (dir !== 0) {
+        const nx = player.x + Math.cos(player.angle) * dir * speed * dt;
+        const ny = player.y + Math.sin(player.angle) * dir * speed * dt;
+        if (!isWall(nx, player.y)) player.x = nx;
+        if (!isWall(player.x, ny)) player.y = ny;
+      }
+
+      keys.forEach(k => {
+        if (!k.taken && Math.hypot(k.x - player.x, k.y - player.y) < 0.65) k.taken = true;
+      });
+
+      const mx = Math.floor(player.x), my = Math.floor(player.y);
+      if (lvl.map[my]?.[mx] === "2" && keys.every(k => k.taken)) {
+        if (levelIndex + 1 < LEVELS.length) return loadLevel(levelIndex + 1, true);
+        return showOverlay(FINAL_ENDING.title, FINAL_ENDING.story, "Play Again", "ending");
+      }
+
+      const dx = player.x - entity.x, dy = player.y - entity.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.01) {
+        const chaseSpeed = entity.speed + (lightOn ? 0.25 : -0.2);
+        const ex = entity.x + (dx / dist) * chaseSpeed * dt;
+        const ey = entity.y + (dy / dist) * chaseSpeed * dt;
+        if (!isWall(ex, entity.y)) entity.x = ex;
+        if (!isWall(entity.x, ey)) entity.y = ey;
+      }
+
+      if (Math.hypot(player.x - entity.x, player.y - entity.y) < 0.55) {
+        return showOverlay("CAUGHT", `Kamu tertangkap di ${lvl.title}.`, "Retry Level", "caught");
+      }
+
+      flicker = Math.random() < 0.04 ? 0.55 : Math.min(1, flicker + dt * 4);
+      document.getElementById("keysHud").textContent = `${keys.filter(k => k.taken).length} / ${keys.length}`;
+      document.getElementById("stamHud").textContent = `${Math.round(player.stamina)}%`;
+      document.getElementById("distHud").textContent = dist < 4 ? "NEAR!" : `${dist.toFixed(1)}m`;
     }
 
     function render() {
-      document.getElementById("acct").textContent = mem.acct;
-      document.getElementById("pass").textContent = mem.pass;
-      document.getElementById("total").textContent = fmt(mem.wallets.reduce((s, w) => s + balance(w), 0));
+      const w = canvas.width, h = canvas.height;
+      const lvl = currentLevel();
+      const map = lvl.map;
 
-      const wBox = document.getElementById("wallets");
-      wBox.innerHTML = "";
-      mem.wallets.forEach(w => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "wbtn" + (w.id === mem.active ? " active" : "");
-        b.innerHTML = `<div>${w.name}</div><div style="font-size:1.2rem;font-weight:700">${fmt(balance(w))}</div>
-          <span class="pill ${isLocked(w) ? "lock" : "open"}">${isLocked(w) ? "Locked until " + w.lock : "Active"}</span>`;
-        b.onclick = () => { mem.active = w.id; save(); msg("Selected " + w.name); };
-        wBox.appendChild(b);
+      ctx.fillStyle = lvl.ceilColor;
+      ctx.fillRect(0, 0, w, h / 2);
+      ctx.fillStyle = lvl.floorColor;
+      ctx.fillRect(0, h / 2, w, h / 2);
+
+      const fov = Math.PI / 3;
+      const rays = Math.min(240, Math.floor(w / 3));
+      const depth = new Array(rays);
+      const [wr, wg, wb] = lvl.wallColor;
+
+      for (let i = 0; i < rays; i++) {
+        const rayAngle = player.angle - fov / 2 + (i / rays) * fov;
+        let dist = 0, hit = "0";
+        while (dist < 14) {
+          dist += 0.05;
+          const mx = Math.floor(player.x + Math.cos(rayAngle) * dist);
+          const my = Math.floor(player.y + Math.sin(rayAngle) * dist);
+          const t = map[my]?.[mx] || "1";
+          if (t === "1" || t === "2") { hit = t; break; }
+        }
+        const corr = dist * Math.cos(rayAngle - player.angle);
+        depth[i] = corr;
+        const wallH = Math.min(h * 1.4, h / Math.max(0.15, corr));
+        const bright = Math.max(0.12, (1 - corr / 12) * (lightOn ? 1 : 0.35) * flicker);
+        if (hit === "2") {
+          ctx.fillStyle = keys.every(k => k.taken) ? `rgb(34,${Math.round(197*bright)},94)` : `rgb(${Math.round(220*bright)},38,38)`;
+        } else {
+          ctx.fillStyle = `rgb(${Math.round(wr*bright)},${Math.round(wg*bright)},${Math.round(wb*bright)})`;
+        }
+        ctx.fillRect((i / rays) * w, (h - wallH) / 2, w / rays + 1, wallH);
+      }
+
+      const sprites = [
+        ...keys.filter(k => !k.taken).map(k => ({ x: k.x, y: k.y, color: "#38bdf8", size: 0.35 })),
+        { x: entity.x, y: entity.y, color: lvl.entityColor, size: 0.65 }
+      ].sort((a, b) => Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y));
+
+      sprites.forEach(s => {
+        const dx = s.x - player.x, dy = s.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        let angle = Math.atan2(dy, dx) - player.angle;
+        while (angle > Math.PI) angle -= Math.PI * 2;
+        while (angle < -Math.PI) angle += Math.PI * 2;
+        if (Math.abs(angle) < fov * 0.6 && dist > 0.2) {
+          const sx = (0.5 + angle / fov) * w;
+          const sh = (h / dist) * s.size;
+          const idx = Math.floor((sx / w) * rays);
+          if (depth[idx] && dist < depth[idx]) {
+            ctx.fillStyle = s.color;
+            ctx.fillRect(sx - sh / 2, h / 2 - sh / 2, sh, sh);
+          }
+        }
       });
 
-      const fromS = document.getElementById("fromW");
-      const toS = document.getElementById("toW");
-      const prevF = fromS.value, prevT = toS.value;
-      fromS.innerHTML = ""; toS.innerHTML = "";
-      mem.wallets.forEach(w => {
-        const o1 = new Option(`From: ${w.name} (${fmt(balance(w))})`, w.id);
-        o1.disabled = isLocked(w);
-        fromS.add(o1);
-        toS.add(new Option(`To: ${w.name}`, w.id));
-      });
-      if (fromS.querySelector(`option[value="${prevF}"]:not(:disabled)`)) fromS.value = prevF;
-      if (mem.wallets.some(w => w.id === prevT)) toS.value = prevT;
-      else toS.value = "lebaran";
-
-      const cur = activeW();
-      mem.active = cur.id;
-      document.getElementById("activeTitle").textContent = cur.name;
-      document.getElementById("activeInfo").textContent = `Balance ${fmt(balance(cur))}` + (isLocked(cur) ? ` · Locked until ${cur.lock}` : "");
-
-      const outOpt = document.querySelector('#txType option[value="out"]');
-      outOpt.disabled = isLocked(cur);
-      if (isLocked(cur)) document.getElementById("txType").value = "in";
-
-      const hist = document.getElementById("hist");
-      hist.innerHTML = cur.tx.length ? "" : '<li class="muted">No transactions yet.</li>';
-      [...cur.tx].reverse().forEach(t => {
-        const li = document.createElement("li");
-        li.innerHTML = `<div><div>${t.note}</div><div class="muted">${t.date}</div></div>
-          <div class="${t.type}">${t.type === "in" ? "+" : "-"}${fmt(t.amt)}</div>`;
-        hist.appendChild(li);
-      });
+      const scale = 7;
+      ctx.globalAlpha = 0.78;
+      for (let y = 0; y < map.length; y++) {
+        for (let x = 0; x < map[y].length; x++) {
+          ctx.fillStyle = map[y][x] === "1" ? `rgb(${wr},${wg},${wb})` : map[y][x] === "2" ? "#22c55e" : "#18181b";
+          ctx.fillRect(w - map[y].length * scale - 12 + x * scale, 66 + y * scale, scale - 1, scale - 1);
+        }
+      }
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(w - map[0].length * scale - 12 + player.x * scale - 2, 66 + player.y * scale - 2, 4, 4);
+      ctx.fillStyle = lvl.entityColor;
+      ctx.fillRect(w - map[0].length * scale - 12 + entity.x * scale - 2, 66 + entity.y * scale - 2, 4, 4);
+      ctx.globalAlpha = 1;
     }
 
-    document.getElementById("tfForm").onsubmit = e => {
-      e.preventDefault();
-      const f = mem.wallets.find(w => w.id === document.getElementById("fromW").value);
-      const t = mem.wallets.find(w => w.id === document.getElementById("toW").value);
-      const amt = Number(document.getElementById("tfAmt").value);
-      if (!f || !t || f.id === t.id || amt <= 0) return msg("Choose different source and target wallets.");
-      if (isLocked(f)) return msg(f.name + " is currently locked.");
-      if (balance(f) < amt) return msg("Insufficient balance in " + f.name + ".");
-      const now = new Date().toLocaleString("en-US");
-      f.tx.push({ type: "out", amt, note: "Transfer to " + t.name, date: now });
-      t.tx.push({ type: "in", amt, note: "Transfer from " + f.name, date: now });
-      document.getElementById("tfAmt").value = "";
-      mem.active = t.id;
-      save();
-      msg(`Transferred ${fmt(amt)} to ${t.name}.`);
-    };
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
 
-    document.getElementById("txForm").onsubmit = e => {
-      e.preventDefault();
-      const cur = activeW();
-      const amt = Number(document.getElementById("txAmt").value);
-      const type = document.getElementById("txType").value;
-      const note = document.getElementById("txNote").value.trim();
-      if (!amt || !note) return;
-      if (type === "out" && isLocked(cur)) return msg("Withdrawals are locked until " + cur.lock);
-      if (type === "out" && balance(cur) < amt) return msg("Insufficient balance.");
-      cur.tx.push({ type, amt, note, date: new Date().toLocaleString("en-US") });
-      e.target.reset();
-      save();
-      msg("Transaction saved.");
-    };
-
-    document.getElementById("newAcctBtn").onclick = () => {
-      const rand = Math.floor(100 + Math.random() * 900);
-      const pass = String(Math.floor(1000000000 + Math.random() * 8999999999));
-      mem = freshState("among us_" + rand, pass);
-      save();
-      msg("New account created: among us_" + rand + " (starting balance Rp 5.000).");
-    };
-
-    document.getElementById("resetBtn").onclick = () => {
-      mem = freshState(mem.acct, mem.pass);
-      save();
-      msg("Account reset to starting balance Rp 5.000.");
-    };
-
-    document.getElementById("exportBtn").onclick = () => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(mem, null, 2)], { type: "application/json" }));
-      a.download = "ronola-vault.json";
-      a.click();
-      msg("JSON exported.");
-    };
-
-    render();
+    loadLevel(0, true);
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
