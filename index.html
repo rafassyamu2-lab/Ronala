@@ -3,203 +3,297 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>RONOLA SUS — Among Us Web</title>
+  <title>AMONG US — Ronola Skeld</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    body { margin: 0; background: #020617; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #030712; color: #f8fafc; font-family: "Trebuchet MS", system-ui, sans-serif; }
     canvas { display: block; width: 100vw; height: 100vh; }
 
-    /* TITLE SCREEN */
-    .title-screen {
-      position: fixed; inset: 0; background: radial-gradient(circle at center, #0f172a 0%, #020617 75%);
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      gap: 18px; text-align: center; padding: 20px; z-index: 30;
+    /* MENU */
+    .menu {
+      position: fixed; inset: 0; z-index: 40;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      background: radial-gradient(circle at 50% 35%, #111827 0%, #030712 75%);
+      padding: 20px; text-align: center;
     }
-    .title-screen.hide { display: none; }
-    .logo {
-      font-size: clamp(2.4rem, 7vw, 4rem); font-weight: 900; letter-spacing: 3px;
-      color: #f8fafc; text-shadow: 0 4px 0 #b91c1c, 0 0 24px rgba(239, 68, 68, 0.55);
-      margin: 0;
+    .menu.hide { display: none; }
+    .game-title {
+      margin: 0; font-size: clamp(2.8rem, 8vw, 4.8rem); font-weight: 900; letter-spacing: 5px;
+      color: #f8fafc; text-shadow: 0 6px 0 #0f172a, 0 0 28px rgba(255,255,255,0.22);
+      transform: rotate(-2deg);
     }
-    .sub { color: #94a3b8; font-size: 0.95rem; margin: -10px 0 6px; letter-spacing: 1px; }
-    .role-pick { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-    .btn-big {
-      padding: 14px 28px; border-radius: 14px; font-size: 1.05rem; font-weight: 800;
-      border: 3px solid #f8fafc; cursor: pointer; letter-spacing: 1px; min-width: 155px;
+    .badge-sub {
+      display: inline-block; margin-top: 6px; padding: 4px 14px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9); border: 2px solid #475569; color: #cbd5e1;
+      font-size: 0.8rem; font-weight: 800; letter-spacing: 2px;
     }
-    .btn-crew { background: #0284c7; color: #fff; }
-    .btn-imp { background: #dc2626; color: #fff; }
-    .btn-big:active { transform: scale(0.96); }
+    .menu-card {
+      background: rgba(15, 23, 42, 0.88); border: 3px solid #e2e8f0; border-radius: 20px;
+      padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; width: min(92vw, 390px);
+      box-shadow: 0 14px 0 #020617;
+    }
+    .play-btn {
+      padding: 16px; border-radius: 16px; border: 4px solid #f8fafc;
+      background: linear-gradient(180deg, #22c55e, #15803d); color: #fff;
+      font-size: 1.4rem; font-weight: 900; letter-spacing: 3px; cursor: pointer;
+      box-shadow: 0 6px 0 #052e16;
+    }
+    .play-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #052e16; }
+    .ghost-btn {
+      padding: 10px; border-radius: 12px; border: 2px solid #64748b;
+      background: #1e293b; color: #e2e8f0; font-weight: 800; letter-spacing: 1px; cursor: pointer;
+    }
+    .help-box {
+      display: none; font-size: 0.85rem; color: #cbd5e1; text-align: left; line-height: 1.5;
+      background: #020617; border: 1px solid #334155; border-radius: 12px; padding: 12px;
+    }
+    .help-box.show { display: block; }
+
+    /* ROLE REVEAL */
+    .reveal {
+      position: fixed; inset: 0; z-index: 45; display: none;
+      flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      background: #020617; text-align: center; padding: 24px;
+    }
+    .reveal.show { display: flex; }
+    .reveal-role { font-size: clamp(2.4rem, 8vw, 4rem); font-weight: 900; letter-spacing: 4px; margin: 0; }
+    .reveal-sub { color: #cbd5e1; font-size: 1rem; max-width: 420px; }
 
     /* HUD */
     .hud {
-      position: fixed; top: 12px; left: 12px; right: 12px;
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; z-index: 10;
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 15;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none;
     }
-    .panel {
-      background: rgba(15, 23, 42, 0.86); border: 2px solid #cbd5e1;
-      border-radius: 12px; padding: 8px 12px; font-size: 0.88rem;
+    .hud-box {
+      background: rgba(15, 23, 42, 0.86); border: 2px solid #e2e8f0; border-radius: 12px;
+      padding: 8px 12px; box-shadow: 0 4px 0 #020617;
     }
-    .bar-wrap { width: 170px; height: 14px; background: #1e293b; border: 2px solid #94a3b8; border-radius: 6px; overflow: hidden; margin-top: 4px; }
-    .bar-fill { height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); width: 0%; transition: width .2s; }
-    .role-tag { font-weight: 900; letter-spacing: 1px; }
-    .role-tag.crew { color: #38bdf8; }
-    .role-tag.imp { color: #f87171; }
+    .task-bar { width: 185px; height: 15px; background: #1e293b; border: 2px solid #cbd5e1; border-radius: 6px; overflow: hidden; margin-top: 5px; }
+    .task-fill { height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); width: 0%; transition: width .2s; }
 
     /* CONTROLS */
     .controls {
-      position: fixed; bottom: 16px; left: 16px; right: 16px;
-      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10;
+      position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 15;
+      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
     }
-    .pad { display: grid; grid-template-columns: repeat(3, 58px); gap: 6px; pointer-events: auto; }
-    .actions { display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
-    button.ctrl {
-      background: rgba(30, 41, 59, 0.92); color: #f8fafc; border: 2px solid #cbd5e1;
-      border-radius: 14px; padding: 14px 16px; font-weight: 800; font-size: 0.95rem; cursor: pointer;
+    .dpad { display: grid; grid-template-columns: repeat(3, 60px); gap: 6px; pointer-events: auto; }
+    .act-col { display: flex; flex-direction: column; gap: 10px; pointer-events: auto; align-items: flex-end; }
+    .act-row { display: flex; gap: 10px; }
+    .btn {
+      border-radius: 16px; border: 3px solid #f8fafc; font-weight: 900; letter-spacing: 0.5px;
+      cursor: pointer; box-shadow: 0 5px 0 #020617; color: #fff;
     }
-    button.ctrl:active { transform: scale(0.95); }
-    button.use { background: #eab308; color: #0f172a; border-color: #fef08a; }
-    button.report { background: #f97316; color: #fff; border-color: #fed7aa; }
-    button.kill { background: #dc2626; color: #fff; border-color: #fca5a5; }
-    button.ctrl:disabled { opacity: 0.35; }
+    .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #020617; }
+    .btn:disabled { opacity: 0.35; }
+    .dpad .btn { width: 60px; height: 60px; background: rgba(30, 41, 59, 0.92); font-size: 1.2rem; }
+    .btn-use { padding: 14px 18px; background: #eab308; color: #0f172a; }
+    .btn-report { padding: 14px 18px; background: #f97316; color: #fff; }
+    .btn-kill { padding: 14px 18px; background: #dc2626; color: #fff; }
+    .btn-vent { padding: 12px 16px; background: #475569; color: #fff; }
+    .btn-sab { padding: 12px 16px; background: #7c2d12; color: #fed7aa; }
 
-    /* OVERLAYS */
+    /* BANNER / OVERLAY */
+    .banner {
+      position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 25;
+      background: rgba(2, 6, 23, 0.92); border: 2px solid #facc15; color: #fef08a;
+      padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 0.9rem;
+      display: none; pointer-events: none;
+    }
+    .banner.show { display: block; }
     .overlay {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.94);
-      display: none; flex-direction: column; justify-content: center; align-items: center;
-      gap: 14px; padding: 24px; text-align: center; z-index: 40;
+      position: fixed; inset: 0; z-index: 50; display: none;
+      flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: rgba(2, 6, 23, 0.94); padding: 24px; text-align: center;
     }
     .overlay.show { display: flex; }
-    .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 10px; max-width: 360px; width: 100%; }
+    .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(135px, 1fr)); gap: 10px; width: min(92vw, 380px); }
     .vote-btn {
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 12px; border-radius: 12px; background: #1e293b; color: #fff; border: 2px solid #64748b; font-weight: 700; cursor: pointer;
+      padding: 12px; border-radius: 12px; border: 2px solid #94a3b8; background: #1e293b; color: #fff; font-weight: 800; cursor: pointer;
     }
-    .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #020617; }
   </style>
 </head>
 <body>
   <canvas id="game"></canvas>
 
-  <!-- TITLE SCREEN -->
-  <div class="title-screen" id="titleScreen">
-    <h1 class="logo">RONOLA SUS</h1>
-    <div class="sub">AMONG US STYLE · SPACE STATION</div>
-    <div class="role-pick">
-      <button type="button" class="btn-big btn-crew" id="playCrewBtn">PLAY CREWMATE</button>
-      <button type="button" class="btn-big btn-imp" id="playImpBtn">PLAY IMPOSTOR</button>
+  <!-- MENU UTAMA -->
+  <div class="menu" id="menu">
+    <div>
+      <h1 class="game-title">AMONG US</h1>
+      <div class="badge-sub">RONOLA SKELD EDITION</div>
     </div>
+    <div class="menu-card">
+      <button type="button" class="play-btn" id="playBtn">PLAY</button>
+      <button type="button" class="ghost-btn" id="howBtn">HOW TO PLAY</button>
+      <div class="help-box" id="howBox">
+        • Peran ditentukan otomatis tiap ronde (Crewmate atau Impostor).<br>
+        • <strong>Move:</strong> D-Pad / WASD / Arrow Keys.<br>
+        • <strong>Crewmate:</strong> Selesaikan 4 task (titik kuning) &amp; laporkan mayat (<strong>REPORT</strong>).<br>
+        • <strong>Impostor:</strong> Eliminasi kru (<strong>KILL</strong>), pakai <strong>VENT</strong>, atau matikan lampu (<strong>LIGHTS</strong>).
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYAR PENGUMUMAN PERAN OTOMATIS -->
+  <div class="reveal" id="revealScreen">
+    <div style="color:#94a3b8;letter-spacing:2px;font-weight:800">ASSIGNED ROLE</div>
+    <h2 class="reveal-role" id="revealRole">CREWMATE</h2>
+    <p class="reveal-sub" id="revealSub">Complete all tasks and eject the Impostor.</p>
   </div>
 
   <!-- HUD -->
   <div class="hud">
-    <div class="panel">
-      <div>ROLE: <span id="roleLabel" class="role-tag crew">CREWMATE</span></div>
-      <div style="margin-top:4px;font-size:0.8rem" id="taskLabel">TOTAL TASKS COMPLETED (0/4)</div>
-      <div class="bar-wrap"><div class="bar-fill" id="taskBar"></div></div>
+    <div class="hud-box">
+      <div id="roleHud" style="font-weight:900;color:#38bdf8">CREWMATE</div>
+      <div id="taskHud" style="font-size:0.78rem;color:#cbd5e1;margin-top:2px">TOTAL TASKS COMPLETED (0/4)</div>
+      <div class="task-bar"><div class="task-fill" id="taskFill"></div></div>
     </div>
-    <div class="panel">
-      <div id="roomText" style="font-weight:800">Cafeteria</div>
-      <div id="aliveText" style="color:#94a3b8;font-size:0.8rem">Alive: 5</div>
+    <div class="hud-box" style="text-align:right">
+      <div id="roomHud" style="font-weight:900">Cafeteria</div>
+      <div id="aliveHud" style="font-size:0.78rem;color:#94a3b8">Crew Alive: 5</div>
     </div>
   </div>
 
-  <!-- CONTROLS -->
+  <div class="banner" id="banner"></div>
+
+  <!-- KONTROL -->
   <div class="controls">
-    <div class="pad">
+    <div class="dpad">
       <div></div>
-      <button type="button" class="ctrl" data-dir="up">▲</button>
+      <button type="button" class="btn" data-dir="up">▲</button>
       <div></div>
-      <button type="button" class="ctrl" data-dir="left">◀</button>
-      <button type="button" class="ctrl" data-dir="down">▼</button>
-      <button type="button" class="ctrl" data-dir="right">▶</button>
+      <button type="button" class="btn" data-dir="left">◀</button>
+      <button type="button" class="btn" data-dir="down">▼</button>
+      <button type="button" class="btn" data-dir="right">▶</button>
     </div>
-    <div class="actions">
-      <button type="button" class="ctrl use" id="useBtn" disabled>USE (E)</button>
-      <button type="button" class="ctrl kill" id="killBtn" style="display:none" disabled>KILL (E)</button>
-      <button type="button" class="ctrl report" id="reportBtn" disabled>REPORT (R)</button>
+    <div class="act-col">
+      <div class="act-row">
+        <button type="button" class="btn btn-vent" id="ventBtn" style="display:none" disabled>VENT</button>
+        <button type="button" class="btn btn-sab" id="sabBtn" style="display:none">LIGHTS</button>
+      </div>
+      <div class="act-row">
+        <button type="button" class="btn btn-use" id="useBtn" disabled>USE</button>
+        <button type="button" class="btn btn-kill" id="killBtn" style="display:none" disabled>KILL</button>
+        <button type="button" class="btn btn-report" id="reportBtn" disabled>REPORT</button>
+      </div>
     </div>
   </div>
 
-  <!-- EMERGENCY MEETING -->
+  <!-- MEETING / VOTING -->
   <div class="overlay" id="voteOverlay">
-    <h2 style="margin:0;color:#ef4444;font-size:1.8rem;letter-spacing:1px">DEAD BODY REPORTED</h2>
-    <p style="margin:0;color:#cbd5e1">Who is the Impostor?</p>
+    <h2 style="margin:0;font-size:2rem;color:#f97316;letter-spacing:2px">WHO IS THE IMPOSTOR?</h2>
     <div class="vote-grid" id="voteGrid"></div>
-    <button type="button" class="ctrl" id="skipBtn">SKIP VOTE</button>
+    <button type="button" class="btn" style="padding:12px 24px;background:#334155" id="skipBtn">SKIP VOTE</button>
   </div>
 
-  <!-- VICTORY / DEFEAT -->
+  <!-- END -->
   <div class="overlay" id="endOverlay">
-    <h1 id="endTitle" style="margin:0;font-size:2.6rem;letter-spacing:2px">VICTORY</h1>
+    <h1 id="endTitle" style="margin:0;font-size:3rem;letter-spacing:3px">VICTORY</h1>
     <p id="endDesc" style="margin:0;max-width:420px;color:#e2e8f0;font-size:1.05rem"></p>
-    <button type="button" class="btn-big btn-crew" id="menuBtn">BACK TO MENU</button>
+    <button type="button" class="play-btn" id="backMenuBtn">MAIN MENU</button>
   </div>
 
   <script>
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
-    const titleScreen = document.getElementById("titleScreen");
-    const useBtn = document.getElementById("useBtn");
-    const killBtn = document.getElementById("killBtn");
-    const reportBtn = document.getElementById("reportBtn");
-    const voteOverlay = document.getElementById("voteOverlay");
-    const endOverlay = document.getElementById("endOverlay");
 
-    const WORLD_W = 1280, WORLD_H = 840;
+    const WORLD_W = 1600, WORLD_H = 1050;
     const input = { up: false, down: false, left: false, right: false };
-
-    const STARS = Array.from({ length: 110 }, () => ({
-      x: Math.random() * 2000, y: Math.random() * 1400, r: Math.random() * 1.8 + 0.5
+    const stars = Array.from({ length: 140 }, () => ({
+      x: Math.random() * 2400, y: Math.random() * 1600, r: Math.random() * 1.8 + 0.4
     }));
 
     const ROOMS = [
-      { name: "Cafeteria", x: 440, y: 270, w: 400, h: 300, color: "#1e293b" },
-      { name: "MedBay", x: 80, y: 100, w: 300, h: 250, color: "#0f2e2e" },
-      { name: "Electrical", x: 80, y: 470, w: 300, h: 250, color: "#2e2414" },
-      { name: "Reactor", x: 900, y: 100, w: 300, h: 250, color: "#2e1620" },
-      { name: "Navigation", x: 900, y: 470, w: 300, h: 250, color: "#17253e" }
+      { name: "Cafeteria", x: 540, y: 310, w: 520, h: 410, floor: "#334155", border: "#94a3b8" },
+      { name: "MedBay", x: 140, y: 120, w: 320, h: 300, floor: "#1e3a3a", border: "#5eead4" },
+      { name: "Electrical", x: 140, y: 610, w: 320, h: 320, floor: "#3b3222", border: "#facc15" },
+      { name: "Reactor", x: 1140, y: 120, w: 320, h: 300, floor: "#3b1e29", border: "#fb7185" },
+      { name: "Navigation", x: 1140, y: 610, w: 320, h: 320, floor: "#1e2d4a", border: "#60a5fa" }
     ];
 
-    let player, crew, tasks, bodies, state = "menu", killCooldown = 0;
+    const CORRIDORS = [
+      { x: 460, y: 245, w: 680, h: 55 },
+      { x: 460, y: 740, w: 680, h: 55 },
+      { x: 270, y: 420, w: 60, h: 190 },
+      { x: 1270, y: 420, w: 60, h: 190 }
+    ];
 
-    function startGame(isImpostor) {
+    const VENTS = [
+      { x: 220, y: 360, room: "MedBay" },
+      { x: 220, y: 860, room: "Electrical" },
+      { x: 1380, y: 360, room: "Reactor" },
+      { x: 1380, y: 860, room: "Navigation" }
+    ];
+
+    const TABLE = { x: 800, y: 515, rx: 125, ry: 78 };
+
+    let mode = "menu";
+    let revealTimer = 0;
+    let player, crew, tasks, bodies, killCd, sabTimer, bannerTimer;
+
+    function showBanner(text, sec = 2.2) {
+      const el = document.getElementById("banner");
+      el.textContent = text;
+      el.classList.add("show");
+      bannerTimer = sec;
+    }
+
+    function startRandomRound() {
+      const isImp = Math.random() < 0.35; // Dipilih otomatis oleh sistem
       player = {
         name: "You",
-        color: isImpostor ? "#ef4444" : "#38bdf8",
-        x: 640, y: 420, speed: 235, alive: true, impostor: isImpostor
+        color: isImp ? "#dc2626" : "#2563eb",
+        x: 800, y: 640, vx: 0, vy: 0, facing: 1,
+        walkPhase: 0, speed: 245, alive: true, impostor: isImp, inVent: false
       };
-      crew = [
-        { name: "Red", color: "#dc2626", x: 230, y: 220, speed: 125, alive: true, impostor: false, tx: 640, ty: 420 },
-        { name: "Lime", color: "#22c55e", x: 1050, y: 220, speed: 125, alive: true, impostor: false, tx: 640, ty: 420 },
-        { name: "Yellow", color: "#facc15", x: 230, y: 590, speed: 125, alive: true, impostor: false, tx: 640, ty: 420 },
-        { name: "Purple", color: "#a855f7", x: 1050, y: 590, speed: 125, alive: true, impostor: false, tx: 640, ty: 420 }
+
+      const roster = [
+        { name: "Red", color: "#ef4444", x: 300, y: 270 },
+        { name: "Lime", color: "#22c55e", x: 1300, y: 270 },
+        { name: "Yellow", color: "#eab308", x: 300, y: 770 },
+        { name: "Purple", color: "#a855f7", x: 1300, y: 770 }
       ];
-      if (!isImpostor) {
-        crew[Math.floor(Math.random() * crew.length)].impostor = true;
-      }
+      crew = roster.map(r => ({
+        ...r, vx: 0, vy: 0, facing: 1, walkPhase: 0, speed: 120,
+        alive: true, impostor: false, tx: 800, ty: 515, wait: 0
+      }));
+      if (!isImp) crew[Math.floor(Math.random() * crew.length)].impostor = true;
 
       tasks = [
-        { name: "Submit Scan", x: 230, y: 180, done: false },
-        { name: "Fix Wiring", x: 230, y: 630, done: false },
-        { name: "Start Reactor", x: 1050, y: 180, done: false },
-        { name: "Chart Course", x: 1050, y: 630, done: false }
+        { name: "MedBay Scan", x: 300, y: 210, done: false },
+        { name: "Fix Wiring", x: 240, y: 720, done: false },
+        { name: "Start Reactor", x: 1300, y: 210, done: false },
+        { name: "Chart Course", x: 1300, y: 720, done: false }
       ];
       bodies = [];
-      killCooldown = isImpostor ? 3 : 4;
-      state = "play";
+      killCd = 3;
+      sabTimer = 0;
 
-      const roleLabel = document.getElementById("roleLabel");
-      roleLabel.textContent = isImpostor ? "IMPOSTOR" : "CREWMATE";
-      roleLabel.className = "role-tag " + (isImpostor ? "imp" : "crew");
+      const roleHud = document.getElementById("roleHud");
+      roleHud.textContent = isImp ? "IMPOSTOR" : "CREWMATE";
+      roleHud.style.color = isImp ? "#f87171" : "#38bdf8";
 
-      useBtn.style.display = isImpostor ? "none" : "block";
-      killBtn.style.display = isImpostor ? "block" : "none";
-      reportBtn.style.display = isImpostor ? "none" : "block";
+      document.getElementById("useBtn").style.display = isImp ? "none" : "inline-block";
+      document.getElementById("killBtn").style.display = isImp ? "inline-block" : "none";
+      document.getElementById("ventBtn").style.display = isImp ? "inline-block" : "none";
+      document.getElementById("sabBtn").style.display = isImp ? "inline-block" : "none";
 
-      titleScreen.classList.add("hide");
-      voteOverlay.classList.remove("show");
-      endOverlay.classList.remove("show");
+      const revRole = document.getElementById("revealRole");
+      const revSub = document.getElementById("revealSub");
+      revRole.textContent = isImp ? "IMPOSTOR" : "CREWMATE";
+      revRole.style.color = isImp ? "#ef4444" : "#38bdf8";
+      revSub.textContent = isImp
+        ? "Eliminate the crew, use vents, and sabotage lights."
+        : "Complete all 4 tasks and report bodies to eject the Impostor.";
+
+      document.getElementById("menu").classList.add("hide");
+      document.getElementById("voteOverlay").classList.remove("show");
+      document.getElementById("endOverlay").classList.remove("show");
+      document.getElementById("revealScreen").classList.add("show");
+
+      mode = "reveal";
+      revealTimer = 2.0;
       updateHud();
     }
 
@@ -228,6 +322,7 @@
       if (k === "d" || e.key === "ArrowRight") input.right = true;
       if (k === "e") player?.impostor ? doKill() : doTask();
       if (k === "r") openMeeting();
+      if (k === "v" && player?.impostor) doVent();
     });
     window.addEventListener("keyup", e => {
       const k = e.key.toLowerCase();
@@ -237,41 +332,48 @@
       if (k === "d" || e.key === "ArrowRight") input.right = false;
     });
 
-    function nearTask() {
-      return tasks.find(t => !t.done && Math.hypot(t.x - player.x, t.y - player.y) < 58);
-    }
-    function nearCrew() {
-      return crew.find(c => c.alive && Math.hypot(c.x - player.x, c.y - player.y) < 55);
-    }
-    function nearBody() {
-      return bodies.find(b => Math.hypot(b.x - player.x, b.y - player.y) < 80);
-    }
+    function nearTask() { return tasks.find(t => !t.done && Math.hypot(t.x - player.x, t.y - player.y) < 62); }
+    function nearCrew() { return crew.find(c => c.alive && Math.hypot(c.x - player.x, c.y - player.y) < 60); }
+    function nearBody() { return bodies.find(b => Math.hypot(b.x - player.x, b.y - player.y) < 88); }
+    function nearVent() { return VENTS.find(v => Math.hypot(v.x - player.x, v.y - player.y) < 64); }
 
     function doTask() {
-      if (state !== "play" || player.impostor) return;
+      if (mode !== "play" || player.impostor) return;
       const t = nearTask();
       if (!t) return;
       t.done = true;
       updateHud();
+      showBanner(`Completed: ${t.name}`);
       if (tasks.every(x => x.done)) endGame("VICTORY", "All tasks completed! Crewmates win.");
     }
 
     function doKill() {
-      if (state !== "play" || !player.impostor || killCooldown > 0) return;
+      if (mode !== "play" || !player.impostor || killCd > 0) return;
       const target = nearCrew();
       if (!target) return;
       target.alive = false;
       bodies.push({ name: target.name, color: target.color, x: target.x, y: target.y });
-      killCooldown = 5;
+      killCd = 5;
       updateHud();
-      if (crew.filter(c => c.alive).length <= 1) {
-        endGame("VICTORY", "You eliminated the crew! Impostor wins.");
-      }
+      showBanner(`Eliminated ${target.name}`);
+      if (crew.filter(c => c.alive).length <= 1) endGame("VICTORY", "You eliminated the crew!");
+    }
+
+    function doVent() {
+      if (mode !== "play" || !player.impostor) return;
+      const v = nearVent();
+      if (!v && !player.inVent) return;
+      const idx = VENTS.findIndex(x => Math.hypot(x.x - player.x, x.y - player.y) < 64);
+      const next = VENTS[(idx + 1) % VENTS.length];
+      player.x = next.x;
+      player.y = next.y;
+      player.inVent = !player.inVent;
+      showBanner(`Vented to ${next.room}`);
     }
 
     function openMeeting() {
-      if (state !== "play" || player.impostor || !nearBody()) return;
-      state = "vote";
+      if (mode !== "play" || player.impostor || !nearBody()) return;
+      mode = "vote";
       const grid = document.getElementById("voteGrid");
       grid.innerHTML = "";
       crew.filter(c => c.alive).forEach(c => {
@@ -282,199 +384,71 @@
         btn.onclick = () => resolveVote(c);
         grid.appendChild(btn);
       });
-      voteOverlay.classList.add("show");
+      document.getElementById("voteOverlay").classList.add("show");
     }
 
     function resolveVote(target) {
-      voteOverlay.classList.remove("show");
+      document.getElementById("voteOverlay").classList.remove("show");
       bodies = [];
+      player.x = 800; player.y = 640;
       if (target) {
         target.alive = false;
-        if (target.impostor) return endGame("VICTORY", `${target.name} was The Impostor.`);
+        showBanner(`${target.name} was ejected.`);
+        if (target.impostor) return endGame("VICTORY", `${target.name} was the Impostor!`);
+      } else {
+        showBanner("No one was ejected (Skipped).");
       }
-      if (!crew.some(c => c.alive && c.impostor)) {
-        return endGame("VICTORY", "No Impostor remains!");
-      }
-      state = "play";
-      killCooldown = 4;
+      if (!crew.some(c => c.alive && c.impostor)) return endGame("VICTORY", "No Impostor remains!");
+      mode = "play";
+      killCd = 4;
       updateHud();
     }
 
     function endGame(title, desc) {
-      state = "end";
+      mode = "end";
       const t = document.getElementById("endTitle");
       t.textContent = title;
-      t.style.color = title === "VICTORY" ? "#38bdf8" : "#ef4444";
+      t.style.color = title === "VICTORY" ? "#4ade80" : "#ef4444";
       document.getElementById("endDesc").textContent = desc;
-      endOverlay.classList.add("show");
+      document.getElementById("endOverlay").classList.add("show");
     }
 
-    document.getElementById("playCrewBtn").onclick = () => startGame(false);
-    document.getElementById("playImpBtn").onclick = () => startGame(true);
-    useBtn.onclick = doTask;
-    killBtn.onclick = doKill;
-    reportBtn.onclick = openMeeting;
+    document.getElementById("howBtn").onclick = () => document.getElementById("howBox").classList.toggle("show");
+    document.getElementById("playBtn").onclick = startRandomRound;
+    document.getElementById("useBtn").onclick = doTask;
+    document.getElementById("killBtn").onclick = doKill;
+    document.getElementById("ventBtn").onclick = doVent;
+    document.getElementById("sabBtn").onclick = () => { sabTimer = 8; showBanner("SABOTAGE: Lights Out!"); };
+    document.getElementById("reportBtn").onclick = openMeeting;
     document.getElementById("skipBtn").onclick = () => resolveVote(null);
-    document.getElementById("menuBtn").onclick = () => {
-      endOverlay.classList.remove("show");
-      titleScreen.classList.remove("hide");
-      state = "menu";
+    document.getElementById("backMenuBtn").onclick = () => {
+      document.getElementById("endOverlay").classList.remove("show");
+      document.getElementById("menu").classList.remove("hide");
+      mode = "menu";
     };
 
     function updateHud() {
       if (!player) return;
       const done = tasks.filter(t => t.done).length;
-      document.getElementById("taskLabel").textContent = `TOTAL TASKS COMPLETED (${done}/${tasks.length})`;
-      document.getElementById("taskBar").style.width = `${(done / tasks.length) * 100}%`;
-      const aliveCount = (player.alive ? 1 : 0) + crew.filter(c => c.alive).length;
-      document.getElementById("aliveText").textContent = `Alive: ${aliveCount}`;
+      document.getElementById("taskHud").textContent = `TOTAL TASKS COMPLETED (${done}/${tasks.length})`;
+      document.getElementById("taskFill").style.width = `${(done / tasks.length) * 100}%`;
+      document.getElementById("aliveHud").textContent = `Crew Alive: ${(player.alive ? 1 : 0) + crew.filter(c => c.alive).length}`;
+    }
+
+    function pushOutOfTable(ent) {
+      const dx = (ent.x - TABLE.x) / TABLE.rx;
+      const dy = (ent.y - TABLE.y) / TABLE.ry;
+      const d = Math.hypot(dx, dy);
+      if (d < 1) {
+        const nx = dx / (d || 1), ny = dy / (d || 1);
+        ent.x = TABLE.x + nx * TABLE.rx;
+        ent.y = TABLE.y + ny * TABLE.ry;
+      }
     }
 
     function update(dt) {
-      if (state !== "play") return;
-
-      let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-      let my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-      if (mx || my) {
-        const len = Math.hypot(mx, my);
-        player.x = Math.max(60, Math.min(WORLD_W - 60, player.x + (mx / len) * player.speed * dt));
-        player.y = Math.max(60, Math.min(WORLD_H - 60, player.y + (my / len) * player.speed * dt));
+      if (bannerTimer > 0) {
+        bannerTimer -= dt;
+        if (bannerTimer <= 0) document.getElementById("banner").classList.remove("show");
       }
-
-      const room = ROOMS.find(r => player.x >= r.x && player.x <= r.x + r.w && player.y >= r.y && player.y <= r.y + r.h);
-      document.getElementById("roomText").textContent = room ? room.name : "Hallway";
-
-      killCooldown = Math.max(0, killCooldown - dt);
-      useBtn.disabled = !nearTask();
-      reportBtn.disabled = !nearBody();
-      killBtn.disabled = killCooldown > 0 || !nearCrew();
-      killBtn.textContent = killCooldown > 0 ? `KILL (${Math.ceil(killCooldown)})` : "KILL (E)";
-
-      crew.forEach(c => {
-        if (!c.alive) return;
-        const dx = c.tx - c.x, dy = c.ty - c.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 16 || Math.random() < 0.005) {
-          c.tx = 120 + Math.random() * (WORLD_W - 240);
-          c.ty = 120 + Math.random() * (WORLD_H - 240);
-        } else {
-          c.x += (dx / dist) * c.speed * dt;
-          c.y += (dy / dist) * c.speed * dt;
-        }
-
-        if (c.impostor && killCooldown <= 0 && !player.impostor) {
-          if (Math.hypot(c.x - player.x, c.y - player.y) < 38) {
-            return endGame("DEFEAT", `${c.name} was The Impostor.`);
-          }
-          const victim = crew.find(o => o.alive && !o.impostor && Math.hypot(o.x - c.x, o.y - c.y) < 36);
-          if (victim) {
-            victim.alive = false;
-            bodies.push({ name: victim.name, color: victim.color, x: victim.x, y: victim.y });
-            killCooldown = 6;
-            updateHud();
-          }
-        }
-      });
-    }
-
-    function drawCrewmate(x, y, color, name) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.fillStyle = color;
-      ctx.fillRect(-18, -8, 8, 18);
-      ctx.beginPath();
-      ctx.roundRect(-12, -16, 24, 30, 10);
-      ctx.fill();
-      ctx.strokeStyle = "#020617";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.fillStyle = "#bae6fd";
-      ctx.beginPath();
-      ctx.roundRect(0, -11, 13, 9, 4);
-      ctx.fill();
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 12px system-ui";
-      ctx.textAlign = "center";
-      ctx.fillText(name, 0, -24);
-      ctx.restore();
-    }
-
-    function render() {
-      const w = canvas.width, h = canvas.height;
-      ctx.fillStyle = "#020617";
-      ctx.fillRect(0, 0, w, h);
-
-      // Background stars
-      ctx.fillStyle = "rgba(255,255,255,0.65)";
-      STARS.forEach(s => {
-        ctx.beginPath();
-        ctx.arc(s.x % w, s.y % h, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      if (!player) return;
-
-      ctx.save();
-      ctx.translate(w / 2 - player.x, h / 2 - player.y);
-
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(40, 40, WORLD_W - 80, WORLD_H - 80);
-      ctx.strokeStyle = "#475569";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(40, 40, WORLD_W - 80, WORLD_H - 80);
-
-      ROOMS.forEach(r => {
-        ctx.fillStyle = r.color;
-        ctx.fillRect(r.x, r.y, r.w, r.h);
-        ctx.strokeStyle = "#64748b";
-        ctx.lineWidth = 3;
-        ctx.strokeRect(r.x, r.y, r.w, r.h);
-        ctx.fillStyle = "rgba(248,250,252,0.22)";
-        ctx.font = "bold 22px system-ui";
-        ctx.textAlign = "center";
-        ctx.fillText(r.name, r.x + r.w / 2, r.y + r.h / 2);
-      });
-
-      if (!player.impostor) {
-        tasks.forEach(t => {
-          ctx.fillStyle = t.done ? "#22c55e" : "#facc15";
-          ctx.beginPath();
-          ctx.arc(t.x, t.y, 14, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#f8fafc";
-          ctx.font = "bold 11px system-ui";
-          ctx.textAlign = "center";
-          ctx.fillText(t.done ? "DONE" : t.name, t.x, t.y + 26);
-        });
-      }
-
-      bodies.forEach(b => {
-        ctx.fillStyle = b.color;
-        ctx.beginPath();
-        ctx.ellipse(b.x, b.y, 16, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#fff";
-        ctx.beginPath();
-        ctx.arc(b.x + 10, b.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      crew.filter(c => c.alive).forEach(c => drawCrewmate(c.x, c.y, c.color, c.name));
-      drawCrewmate(player.x, player.y, player.color, player.name);
-
-      ctx.restore();
-    }
-
-    let last = performance.now();
-    function loop(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      update(dt);
-      render();
-      requestAnimationFrame(loop);
-    }
-
-    requestAnimationFrame(loop);
-  </script>
-</body>
-</html>
+      if (mode === "revea  
