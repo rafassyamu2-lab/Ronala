@@ -3,126 +3,201 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Ronola Sus — Space Station</title>
+  <title>RONOLA SUS — Among Us Web</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; overflow: hidden; }
+    body { margin: 0; background: #020617; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
     canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* TITLE SCREEN */
+    .title-screen {
+      position: fixed; inset: 0; background: radial-gradient(circle at center, #0f172a 0%, #020617 75%);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      gap: 18px; text-align: center; padding: 20px; z-index: 30;
+    }
+    .title-screen.hide { display: none; }
+    .logo {
+      font-size: clamp(2.4rem, 7vw, 4rem); font-weight: 900; letter-spacing: 3px;
+      color: #f8fafc; text-shadow: 0 4px 0 #b91c1c, 0 0 24px rgba(239, 68, 68, 0.55);
+      margin: 0;
+    }
+    .sub { color: #94a3b8; font-size: 0.95rem; margin: -10px 0 6px; letter-spacing: 1px; }
+    .role-pick { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .btn-big {
+      padding: 14px 28px; border-radius: 14px; font-size: 1.05rem; font-weight: 800;
+      border: 3px solid #f8fafc; cursor: pointer; letter-spacing: 1px; min-width: 155px;
+    }
+    .btn-crew { background: #0284c7; color: #fff; }
+    .btn-imp { background: #dc2626; color: #fff; }
+    .btn-big:active { transform: scale(0.96); }
+
+    /* HUD */
     .hud {
       position: fixed; top: 12px; left: 12px; right: 12px;
-      display: flex; justify-content: space-between; gap: 10px; pointer-events: none;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; z-index: 10;
     }
-    .box {
-      background: rgba(15, 23, 42, 0.85); border: 1px solid #38bdf8;
-      border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; line-height: 1.4;
+    .panel {
+      background: rgba(15, 23, 42, 0.86); border: 2px solid #cbd5e1;
+      border-radius: 12px; padding: 8px 12px; font-size: 0.88rem;
     }
-    .bar { width: 150px; height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 4px; }
-    .bar > div { height: 100%; background: #22c55e; width: 0%; transition: width .2s; }
+    .bar-wrap { width: 170px; height: 14px; background: #1e293b; border: 2px solid #94a3b8; border-radius: 6px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); width: 0%; transition: width .2s; }
+    .role-tag { font-weight: 900; letter-spacing: 1px; }
+    .role-tag.crew { color: #38bdf8; }
+    .role-tag.imp { color: #f87171; }
+
+    /* CONTROLS */
     .controls {
       position: fixed; bottom: 16px; left: 16px; right: 16px;
-      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10;
     }
-    .pad { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; pointer-events: auto; }
-    .actions { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
-    button {
-      background: rgba(30, 41, 59, 0.92); color: #f8fafc; border: 1px solid #64748b;
-      border-radius: 12px; padding: 12px 14px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    .pad { display: grid; grid-template-columns: repeat(3, 58px); gap: 6px; pointer-events: auto; }
+    .actions { display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+    button.ctrl {
+      background: rgba(30, 41, 59, 0.92); color: #f8fafc; border: 2px solid #cbd5e1;
+      border-radius: 14px; padding: 14px 16px; font-weight: 800; font-size: 0.95rem; cursor: pointer;
     }
-    button:active { transform: scale(0.96); }
-    button.use { background: #eab308; color: #1e293b; border-color: #fde047; }
-    button.report { background: #ef4444; color: #fff; border-color: #fca5a5; }
-    button:disabled { opacity: 0.4; }
+    button.ctrl:active { transform: scale(0.95); }
+    button.use { background: #eab308; color: #0f172a; border-color: #fef08a; }
+    button.report { background: #f97316; color: #fff; border-color: #fed7aa; }
+    button.kill { background: #dc2626; color: #fff; border-color: #fca5a5; }
+    button.ctrl:disabled { opacity: 0.35; }
+
+    /* OVERLAYS */
     .overlay {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92);
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.94);
       display: none; flex-direction: column; justify-content: center; align-items: center;
-      gap: 14px; padding: 24px; text-align: center; z-index: 20;
+      gap: 14px; padding: 24px; text-align: center; z-index: 40;
     }
     .overlay.show { display: flex; }
-    .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 10px; max-width: 360px; width: 100%; }
-    .vote-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 10px; max-width: 360px; width: 100%; }
+    .vote-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px; border-radius: 12px; background: #1e293b; color: #fff; border: 2px solid #64748b; font-weight: 700; cursor: pointer;
+    }
     .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
   </style>
 </head>
 <body>
   <canvas id="game"></canvas>
 
-  <div class="hud">
-    <div class="box">
-      <div><strong>Tasks:</strong> <span id="taskText">0 / 4</span></div>
-      <div class="bar"><div id="taskBar"></div></div>
+  <!-- TITLE SCREEN -->
+  <div class="title-screen" id="titleScreen">
+    <h1 class="logo">RONOLA SUS</h1>
+    <div class="sub">AMONG US STYLE · SPACE STATION</div>
+    <div class="role-pick">
+      <button type="button" class="btn-big btn-crew" id="playCrewBtn">PLAY CREWMATE</button>
+      <button type="button" class="btn-big btn-imp" id="playImpBtn">PLAY IMPOSTOR</button>
     </div>
-    <div class="box" id="roomText">Cafeteria</div>
   </div>
 
+  <!-- HUD -->
+  <div class="hud">
+    <div class="panel">
+      <div>ROLE: <span id="roleLabel" class="role-tag crew">CREWMATE</span></div>
+      <div style="margin-top:4px;font-size:0.8rem" id="taskLabel">TOTAL TASKS COMPLETED (0/4)</div>
+      <div class="bar-wrap"><div class="bar-fill" id="taskBar"></div></div>
+    </div>
+    <div class="panel">
+      <div id="roomText" style="font-weight:800">Cafeteria</div>
+      <div id="aliveText" style="color:#94a3b8;font-size:0.8rem">Alive: 5</div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
   <div class="controls">
     <div class="pad">
       <div></div>
-      <button type="button" data-dir="up">▲</button>
+      <button type="button" class="ctrl" data-dir="up">▲</button>
       <div></div>
-      <button type="button" data-dir="left">◀</button>
-      <button type="button" data-dir="down">▼</button>
-      <button type="button" data-dir="right">▶</button>
+      <button type="button" class="ctrl" data-dir="left">◀</button>
+      <button type="button" class="ctrl" data-dir="down">▼</button>
+      <button type="button" class="ctrl" data-dir="right">▶</button>
     </div>
     <div class="actions">
-      <button type="button" class="use" id="useBtn" disabled>USE (E)</button>
-      <button type="button" class="report" id="reportBtn" disabled>REPORT</button>
+      <button type="button" class="ctrl use" id="useBtn" disabled>USE (E)</button>
+      <button type="button" class="ctrl kill" id="killBtn" style="display:none" disabled>KILL (E)</button>
+      <button type="button" class="ctrl report" id="reportBtn" disabled>REPORT (R)</button>
     </div>
   </div>
 
+  <!-- EMERGENCY MEETING -->
   <div class="overlay" id="voteOverlay">
-    <h2 style="margin:0;color:#facc15">EMERGENCY MEETING</h2>
-    <p style="margin:0;color:#cbd5e1">Siapa yang mencurigakan? Vote untuk mengeluarkan:</p>
+    <h2 style="margin:0;color:#ef4444;font-size:1.8rem;letter-spacing:1px">DEAD BODY REPORTED</h2>
+    <p style="margin:0;color:#cbd5e1">Who is the Impostor?</p>
     <div class="vote-grid" id="voteGrid"></div>
-    <button type="button" id="skipBtn">Skip Vote</button>
+    <button type="button" class="ctrl" id="skipBtn">SKIP VOTE</button>
   </div>
 
+  <!-- VICTORY / DEFEAT -->
   <div class="overlay" id="endOverlay">
-    <h1 id="endTitle" style="margin:0;font-size:2rem">VICTORY</h1>
-    <p id="endDesc" style="margin:0;max-width:420px;color:#e2e8f0"></p>
-    <button type="button" id="restartBtn" class="use">Play Again</button>
+    <h1 id="endTitle" style="margin:0;font-size:2.6rem;letter-spacing:2px">VICTORY</h1>
+    <p id="endDesc" style="margin:0;max-width:420px;color:#e2e8f0;font-size:1.05rem"></p>
+    <button type="button" class="btn-big btn-crew" id="menuBtn">BACK TO MENU</button>
   </div>
 
   <script>
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
+    const titleScreen = document.getElementById("titleScreen");
     const useBtn = document.getElementById("useBtn");
+    const killBtn = document.getElementById("killBtn");
     const reportBtn = document.getElementById("reportBtn");
     const voteOverlay = document.getElementById("voteOverlay");
     const endOverlay = document.getElementById("endOverlay");
 
-    const WORLD_W = 1200, WORLD_H = 800;
+    const WORLD_W = 1280, WORLD_H = 840;
     const input = { up: false, down: false, left: false, right: false };
 
+    const STARS = Array.from({ length: 110 }, () => ({
+      x: Math.random() * 2000, y: Math.random() * 1400, r: Math.random() * 1.8 + 0.5
+    }));
+
     const ROOMS = [
-      { name: "Cafeteria", x: 420, y: 260, w: 360, h: 280, color: "#1e293b" },
-      { name: "MedBay", x: 100, y: 120, w: 280, h: 240, color: "#0f2e2e" },
-      { name: "Electrical", x: 100, y: 440, w: 280, h: 240, color: "#2e2414" },
-      { name: "Reactor", x: 820, y: 120, w: 280, h: 240, color: "#2e1620" },
-      { name: "Navigation", x: 820, y: 440, w: 280, h: 240, color: "#17253e" }
+      { name: "Cafeteria", x: 440, y: 270, w: 400, h: 300, color: "#1e293b" },
+      { name: "MedBay", x: 80, y: 100, w: 300, h: 250, color: "#0f2e2e" },
+      { name: "Electrical", x: 80, y: 470, w: 300, h: 250, color: "#2e2414" },
+      { name: "Reactor", x: 900, y: 100, w: 300, h: 250, color: "#2e1620" },
+      { name: "Navigation", x: 900, y: 470, w: 300, h: 250, color: "#17253e" }
     ];
 
-    let player, crew, tasks, bodies, state, impostorCooldown;
+    let player, crew, tasks, bodies, state = "menu", killCooldown = 0;
 
-    function resetGame() {
-      player = { name: "You", color: "#38bdf8", x: 600, y: 400, speed: 220, alive: true, impostor: false };
+    function startGame(isImpostor) {
+      player = {
+        name: "You",
+        color: isImpostor ? "#ef4444" : "#38bdf8",
+        x: 640, y: 420, speed: 235, alive: true, impostor: isImpostor
+      };
       crew = [
-        { name: "Red", color: "#ef4444", x: 240, y: 240, speed: 125, alive: true, impostor: false, tx: 600, ty: 400 },
-        { name: "Lime", color: "#22c55e", x: 960, y: 240, speed: 125, alive: true, impostor: false, tx: 600, ty: 400 },
-        { name: "Yellow", color: "#facc15", x: 240, y: 560, speed: 125, alive: true, impostor: false, tx: 600, ty: 400 },
-        { name: "Purple", color: "#a855f7", x: 960, y: 560, speed: 125, alive: true, impostor: false, tx: 600, ty: 400 }
+        { name: "Red", color: "#dc2626", x: 230, y: 220, speed: 125, alive: true, impostor: false, tx: 640, ty: 420 },
+        { name: "Lime", color: "#22c55e", x: 1050, y: 220, speed: 125, alive: true, impostor: false, tx: 640, ty: 420 },
+        { name: "Yellow", color: "#facc15", x: 230, y: 590, speed: 125, alive: true, impostor: false, tx: 640, ty: 420 },
+        { name: "Purple", color: "#a855f7", x: 1050, y: 590, speed: 125, alive: true, impostor: false, tx: 640, ty: 420 }
       ];
-      // 1 random AI impostor
-      crew[Math.floor(Math.random() * crew.length)].impostor = true;
+      if (!isImpostor) {
+        crew[Math.floor(Math.random() * crew.length)].impostor = true;
+      }
 
       tasks = [
-        { name: "Scan MedBay", x: 200, y: 200, done: false },
-        { name: "Fix Wiring", x: 200, y: 600, done: false },
-        { name: "Start Reactor", x: 1000, y: 200, done: false },
-        { name: "Chart Course", x: 1000, y: 600, done: false }
+        { name: "Submit Scan", x: 230, y: 180, done: false },
+        { name: "Fix Wiring", x: 230, y: 630, done: false },
+        { name: "Start Reactor", x: 1050, y: 180, done: false },
+        { name: "Chart Course", x: 1050, y: 630, done: false }
       ];
       bodies = [];
-      impostorCooldown = 4;
+      killCooldown = isImpostor ? 3 : 4;
       state = "play";
+
+      const roleLabel = document.getElementById("roleLabel");
+      roleLabel.textContent = isImpostor ? "IMPOSTOR" : "CREWMATE";
+      roleLabel.className = "role-tag " + (isImpostor ? "imp" : "crew");
+
+      useBtn.style.display = isImpostor ? "none" : "block";
+      killBtn.style.display = isImpostor ? "block" : "none";
+      reportBtn.style.display = isImpostor ? "none" : "block";
+
+      titleScreen.classList.add("hide");
       voteOverlay.classList.remove("show");
       endOverlay.classList.remove("show");
       updateHud();
@@ -151,7 +226,7 @@
       if (k === "s" || e.key === "ArrowDown") input.down = true;
       if (k === "a" || e.key === "ArrowLeft") input.left = true;
       if (k === "d" || e.key === "ArrowRight") input.right = true;
-      if (k === "e") doTask();
+      if (k === "e") player?.impostor ? doKill() : doTask();
       if (k === "r") openMeeting();
     });
     window.addEventListener("keyup", e => {
@@ -163,23 +238,39 @@
     });
 
     function nearTask() {
-      return tasks.find(t => !t.done && Math.hypot(t.x - player.x, t.y - player.y) < 55);
+      return tasks.find(t => !t.done && Math.hypot(t.x - player.x, t.y - player.y) < 58);
+    }
+    function nearCrew() {
+      return crew.find(c => c.alive && Math.hypot(c.x - player.x, c.y - player.y) < 55);
     }
     function nearBody() {
-      return bodies.find(b => Math.hypot(b.x - player.x, b.y - player.y) < 75);
+      return bodies.find(b => Math.hypot(b.x - player.x, b.y - player.y) < 80);
     }
 
     function doTask() {
-      if (state !== "play") return;
+      if (state !== "play" || player.impostor) return;
       const t = nearTask();
       if (!t) return;
       t.done = true;
       updateHud();
-      if (tasks.every(x => x.done)) endGame("VICTORY", "Semua task selesai! Kamu berhasil menyelamatkan stasiun.");
+      if (tasks.every(x => x.done)) endGame("VICTORY", "All tasks completed! Crewmates win.");
+    }
+
+    function doKill() {
+      if (state !== "play" || !player.impostor || killCooldown > 0) return;
+      const target = nearCrew();
+      if (!target) return;
+      target.alive = false;
+      bodies.push({ name: target.name, color: target.color, x: target.x, y: target.y });
+      killCooldown = 5;
+      updateHud();
+      if (crew.filter(c => c.alive).length <= 1) {
+        endGame("VICTORY", "You eliminated the crew! Impostor wins.");
+      }
     }
 
     function openMeeting() {
-      if (state !== "play" || !nearBody()) return;
+      if (state !== "play" || player.impostor || !nearBody()) return;
       state = "vote";
       const grid = document.getElementById("voteGrid");
       grid.innerHTML = "";
@@ -199,32 +290,44 @@
       bodies = [];
       if (target) {
         target.alive = false;
-        if (target.impostor) return endGame("VICTORY", `${target.name} ternyata Impostor! Kamu menang.`);
+        if (target.impostor) return endGame("VICTORY", `${target.name} was The Impostor.`);
       }
       if (!crew.some(c => c.alive && c.impostor)) {
-        return endGame("VICTORY", "Tidak ada Impostor tersisa!");
+        return endGame("VICTORY", "No Impostor remains!");
       }
       state = "play";
-      impostorCooldown = 4;
+      killCooldown = 4;
+      updateHud();
     }
 
     function endGame(title, desc) {
       state = "end";
-      document.getElementById("endTitle").textContent = title;
-      document.getElementById("endTitle").style.color = title === "VICTORY" ? "#22c55e" : "#ef4444";
+      const t = document.getElementById("endTitle");
+      t.textContent = title;
+      t.style.color = title === "VICTORY" ? "#38bdf8" : "#ef4444";
       document.getElementById("endDesc").textContent = desc;
       endOverlay.classList.add("show");
     }
 
-    useBtn.addEventListener("click", doTask);
-    reportBtn.addEventListener("click", openMeeting);
-    document.getElementById("skipBtn").addEventListener("click", () => resolveVote(null));
-    document.getElementById("restartBtn").addEventListener("click", resetGame);
+    document.getElementById("playCrewBtn").onclick = () => startGame(false);
+    document.getElementById("playImpBtn").onclick = () => startGame(true);
+    useBtn.onclick = doTask;
+    killBtn.onclick = doKill;
+    reportBtn.onclick = openMeeting;
+    document.getElementById("skipBtn").onclick = () => resolveVote(null);
+    document.getElementById("menuBtn").onclick = () => {
+      endOverlay.classList.remove("show");
+      titleScreen.classList.remove("hide");
+      state = "menu";
+    };
 
     function updateHud() {
+      if (!player) return;
       const done = tasks.filter(t => t.done).length;
-      document.getElementById("taskText").textContent = `${done} / ${tasks.length}`;
+      document.getElementById("taskLabel").textContent = `TOTAL TASKS COMPLETED (${done}/${tasks.length})`;
       document.getElementById("taskBar").style.width = `${(done / tasks.length) * 100}%`;
+      const aliveCount = (player.alive ? 1 : 0) + crew.filter(c => c.alive).length;
+      document.getElementById("aliveText").textContent = `Alive: ${aliveCount}`;
     }
 
     function update(dt) {
@@ -241,16 +344,17 @@
       const room = ROOMS.find(r => player.x >= r.x && player.x <= r.x + r.w && player.y >= r.y && player.y <= r.y + r.h);
       document.getElementById("roomText").textContent = room ? room.name : "Hallway";
 
+      killCooldown = Math.max(0, killCooldown - dt);
       useBtn.disabled = !nearTask();
       reportBtn.disabled = !nearBody();
-
-      impostorCooldown = Math.max(0, impostorCooldown - dt);
+      killBtn.disabled = killCooldown > 0 || !nearCrew();
+      killBtn.textContent = killCooldown > 0 ? `KILL (${Math.ceil(killCooldown)})` : "KILL (E)";
 
       crew.forEach(c => {
         if (!c.alive) return;
         const dx = c.tx - c.x, dy = c.ty - c.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 15 || Math.random() < 0.005) {
+        if (dist < 16 || Math.random() < 0.005) {
           c.tx = 120 + Math.random() * (WORLD_W - 240);
           c.ty = 120 + Math.random() * (WORLD_H - 240);
         } else {
@@ -258,17 +362,16 @@
           c.y += (dy / dist) * c.speed * dt;
         }
 
-        if (c.impostor && impostorCooldown <= 0) {
-          // Check kill player
+        if (c.impostor && killCooldown <= 0 && !player.impostor) {
           if (Math.hypot(c.x - player.x, c.y - player.y) < 38) {
-            return endGame("DEFEAT", `${c.name} adalah Impostor dan menangkapmu!`);
+            return endGame("DEFEAT", `${c.name} was The Impostor.`);
           }
-          // Check kill other crew
           const victim = crew.find(o => o.alive && !o.impostor && Math.hypot(o.x - c.x, o.y - c.y) < 36);
           if (victim) {
             victim.alive = false;
             bodies.push({ name: victim.name, color: victim.color, x: victim.x, y: victim.y });
-            impostorCooldown = 7;
+            killCooldown = 6;
+            updateHud();
           }
         }
       });
@@ -277,22 +380,18 @@
     function drawCrewmate(x, y, color, name) {
       ctx.save();
       ctx.translate(x, y);
-      // Backpack
       ctx.fillStyle = color;
       ctx.fillRect(-18, -8, 8, 18);
-      // Body
       ctx.beginPath();
       ctx.roundRect(-12, -16, 24, 30, 10);
       ctx.fill();
       ctx.strokeStyle = "#020617";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.stroke();
-      // Visor
       ctx.fillStyle = "#bae6fd";
       ctx.beginPath();
       ctx.roundRect(0, -11, 13, 9, 4);
       ctx.fill();
-      // Name
       ctx.fillStyle = "#f8fafc";
       ctx.font = "bold 12px system-ui";
       ctx.textAlign = "center";
@@ -305,37 +404,50 @@
       ctx.fillStyle = "#020617";
       ctx.fillRect(0, 0, w, h);
 
+      // Background stars
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      STARS.forEach(s => {
+        ctx.beginPath();
+        ctx.arc(s.x % w, s.y % h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (!player) return;
+
       ctx.save();
       ctx.translate(w / 2 - player.x, h / 2 - player.y);
 
-      // Floor grid
       ctx.fillStyle = "#0f172a";
       ctx.fillRect(40, 40, WORLD_W - 80, WORLD_H - 80);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(40, 40, WORLD_W - 80, WORLD_H - 80);
+
       ROOMS.forEach(r => {
         ctx.fillStyle = r.color;
         ctx.fillRect(r.x, r.y, r.w, r.h);
-        ctx.strokeStyle = "#334155";
+        ctx.strokeStyle = "#64748b";
         ctx.lineWidth = 3;
         ctx.strokeRect(r.x, r.y, r.w, r.h);
-        ctx.fillStyle = "rgba(248,250,252,0.25)";
-        ctx.font = "bold 20px system-ui";
+        ctx.fillStyle = "rgba(248,250,252,0.22)";
+        ctx.font = "bold 22px system-ui";
         ctx.textAlign = "center";
         ctx.fillText(r.name, r.x + r.w / 2, r.y + r.h / 2);
       });
 
-      // Tasks
-      tasks.forEach(t => {
-        ctx.fillStyle = t.done ? "#22c55e" : "#facc15";
-        ctx.beginPath();
-        ctx.arc(t.x, t.y, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#f8fafc";
-        ctx.font = "11px system-ui";
-        ctx.textAlign = "center";
-        ctx.fillText(t.done ? "DONE" : t.name, t.x, t.y + 26);
-      });
+      if (!player.impostor) {
+        tasks.forEach(t => {
+          ctx.fillStyle = t.done ? "#22c55e" : "#facc15";
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "bold 11px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillText(t.done ? "DONE" : t.name, t.x, t.y + 26);
+        });
+      }
 
-      // Dead bodies
       bodies.forEach(b => {
         ctx.fillStyle = b.color;
         ctx.beginPath();
@@ -347,7 +459,6 @@
         ctx.fill();
       });
 
-      // Crewmates & player
       crew.filter(c => c.alive).forEach(c => drawCrewmate(c.x, c.y, c.color, c.name));
       drawCrewmate(player.x, player.y, player.color, player.name);
 
@@ -363,7 +474,6 @@
       requestAnimationFrame(loop);
     }
 
-    resetGame();
     requestAnimationFrame(loop);
   </script>
 </body>
