@@ -3,19 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Ronola Backrooms — Custom Story</title>
+  <title>Ronola Sus — Space Station</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    body { margin: 0; background: #09090b; color: #fef08a; font-family: system-ui, sans-serif; overflow: hidden; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; overflow: hidden; }
     canvas { display: block; width: 100vw; height: 100vh; }
     .hud {
       position: fixed; top: 12px; left: 12px; right: 12px;
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none;
+      display: flex; justify-content: space-between; gap: 10px; pointer-events: none;
     }
     .box {
-      background: rgba(24, 24, 27, 0.84); border: 1px solid rgba(250, 204, 21, 0.35);
-      border-radius: 10px; padding: 8px 12px; font-size: 0.88rem; line-height: 1.4;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid #38bdf8;
+      border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; line-height: 1.4;
     }
+    .bar { width: 150px; height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .bar > div { height: 100%; background: #22c55e; width: 0%; transition: width .2s; }
     .controls {
       position: fixed; bottom: 16px; left: 16px; right: 16px;
       display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
@@ -23,203 +25,108 @@
     .pad { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; pointer-events: auto; }
     .actions { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
     button {
-      background: rgba(39, 39, 42, 0.92); color: #fef08a; border: 1px solid rgba(250, 204, 21, 0.45);
+      background: rgba(30, 41, 59, 0.92); color: #f8fafc; border: 1px solid #64748b;
       border-radius: 12px; padding: 12px 14px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
     }
-    button:active { background: #eab308; color: #18181b; }
+    button:active { transform: scale(0.96); }
+    button.use { background: #eab308; color: #1e293b; border-color: #fde047; }
+    button.report { background: #ef4444; color: #fff; border-color: #fca5a5; }
+    button:disabled { opacity: 0.4; }
     .overlay {
-      position: fixed; inset: 0; background: rgba(9, 9, 11, 0.94);
-      display: none; flex-direction: column; justify-content: center; align-items: center; gap: 14px;
-      text-align: center; padding: 24px; z-index: 20;
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92);
+      display: none; flex-direction: column; justify-content: center; align-items: center;
+      gap: 14px; padding: 24px; text-align: center; z-index: 20;
     }
     .overlay.show { display: flex; }
-    .overlay h1 { margin: 0; font-size: 1.9rem; color: #facc15; }
-    .overlay p { margin: 0; max-width: 480px; color: #e4e4e7; line-height: 1.5; white-space: pre-line; }
-    #errBox {
-      position: fixed; inset: 16px; background: #450a0a; color: #fecaca;
-      border: 1px solid #f87171; border-radius: 12px; padding: 14px;
-      font-family: monospace; font-size: 0.85rem; display: none; z-index: 50; white-space: pre-wrap;
-    }
+    .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 10px; max-width: 360px; width: 100%; }
+    .vote-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
   </style>
 </head>
 <body>
-  <canvas id="view"></canvas>
-  <div id="errBox"></div>
+  <canvas id="game"></canvas>
 
   <div class="hud">
     <div class="box">
-      <div id="lvlHud">Level 0</div>
-      <div>Keys: <strong id="keysHud">0 / 3</strong></div>
-      <div>Stamina: <strong id="stamHud">100%</strong></div>
+      <div><strong>Tasks:</strong> <span id="taskText">0 / 4</span></div>
+      <div class="bar"><div id="taskBar"></div></div>
     </div>
-    <div class="box">Entity: <strong id="distHud">--</strong></div>
+    <div class="box" id="roomText">Cafeteria</div>
   </div>
 
   <div class="controls">
     <div class="pad">
       <div></div>
-      <button type="button" data-key="up">▲</button>
+      <button type="button" data-dir="up">▲</button>
       <div></div>
-      <button type="button" data-key="left">◀</button>
-      <button type="button" data-key="down">▼</button>
-      <button type="button" data-key="right">▶</button>
+      <button type="button" data-dir="left">◀</button>
+      <button type="button" data-dir="down">▼</button>
+      <button type="button" data-dir="right">▶</button>
     </div>
     <div class="actions">
-      <button type="button" id="sprintBtn">SPRINT</button>
-      <button type="button" id="lightBtn">LIGHT: ON</button>
+      <button type="button" class="use" id="useBtn" disabled>USE (E)</button>
+      <button type="button" class="report" id="reportBtn" disabled>REPORT</button>
     </div>
   </div>
 
-  <div class="overlay show" id="overlay">
-    <h1 id="ovTitle">Level 0</h1>
-    <p id="ovDesc">Loading story...</p>
-    <button type="button" id="ovBtn">Enter Level</button>
+  <div class="overlay" id="voteOverlay">
+    <h2 style="margin:0;color:#facc15">EMERGENCY MEETING</h2>
+    <p style="margin:0;color:#cbd5e1">Siapa yang mencurigakan? Vote untuk mengeluarkan:</p>
+    <div class="vote-grid" id="voteGrid"></div>
+    <button type="button" id="skipBtn">Skip Vote</button>
+  </div>
+
+  <div class="overlay" id="endOverlay">
+    <h1 id="endTitle" style="margin:0;font-size:2rem">VICTORY</h1>
+    <p id="endDesc" style="margin:0;max-width:420px;color:#e2e8f0"></p>
+    <button type="button" id="restartBtn" class="use">Play Again</button>
   </div>
 
   <script>
-    const errBox = document.getElementById("errBox");
-    function showErr(err) {
-      errBox.style.display = "block";
-      errBox.textContent = "JS Error:\n" + (err && err.stack ? err.stack : String(err));
-    }
-    window.addEventListener("error", e => showErr(e.error || e.message));
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const useBtn = document.getElementById("useBtn");
+    const reportBtn = document.getElementById("reportBtn");
+    const voteOverlay = document.getElementById("voteOverlay");
+    const endOverlay = document.getElementById("endOverlay");
 
-    const LEVELS = [
-      {
-        title: "Level 0 — The Lobby",
-        story: "Tulis cerita awalmu di sini.\nCari 3 kunci biru untuk membuka pintu keluar.",
-        wallColor: [234, 179, 8],
-        ceilColor: "#3f3a18",
-        floorColor: "#292511",
-        entityColor: "#ef4444",
-        entitySpeed: 1.35,
-        map: [
-          "111111111111111",
-          "100000100000001",
-          "101110101111101",
-          "101000000001001",
-          "101011111101021",
-          "100000000100001",
-          "111101110111011",
-          "100001000000001",
-          "101111011111101",
-          "100000010000001",
-          "101101110101101",
-          "100000000100001",
-          "111111111111111"
-        ],
-        keys: [
-          { x: 3.5, y: 3.5 },
-          { x: 10.5, y: 1.5 },
-          { x: 5.5, y: 11.5 }
-        ]
-      },
-      {
-        title: "Level 1 — Habitable Zone",
-        story: "Tulis cerita Level 1 buatanmu di sini.\nLorong lebih gelap, dan entity sedikit lebih cepat.",
-        wallColor: [148, 163, 184],
-        ceilColor: "#1e293b",
-        floorColor: "#0f172a",
-        entityColor: "#f97316",
-        entitySpeed: 1.55,
-        map: [
-          "111111111111111",
-          "100000000010001",
-          "101111101010101",
-          "100000101000101",
-          "111110101110101",
-          "100000000010021",
-          "101111111011101",
-          "100000001000001",
-          "101101101111101",
-          "100001000000001",
-          "111111111111111"
-        ],
-        keys: [
-          { x: 13.5, y: 1.5 },
-          { x: 1.5, y: 5.5 },
-          { x: 9.5, y: 9.5 }
-        ]
-      },
-      {
-        title: "Final Level — The Exit",
-        story: "Tulis cerita level terakhir buatanmu di sini.\nIni kesempatan terakhir untuk keluar.",
-        wallColor: [190, 24, 93],
-        ceilColor: "#311020",
-        floorColor: "#1a0a12",
-        entityColor: "#ffffff",
-        entitySpeed: 1.75,
-        map: [
-          "111111111111111",
-          "100010000000001",
-          "101010111111101",
-          "101000100000101",
-          "101111101110101",
-          "100000001210001",
-          "111110111011101",
-          "100000000000001",
-          "111111111111111"
-        ],
-        keys: [
-          { x: 1.5, y: 7.5 },
-          { x: 13.5, y: 1.5 },
-          { x: 13.5, y: 7.5 }
-        ]
-      }
+    const WORLD_W = 1200, WORLD_H = 800;
+    const input = { up: false, down: false, left: false, right: false };
+
+    const ROOMS = [
+      { name: "Cafeteria", x: 420, y: 260, w: 360, h: 280, color: "#1e293b" },
+      { name: "MedBay", x: 100, y: 120, w: 280, h: 240, color: "#0f2e2e" },
+      { name: "Electrical", x: 100, y: 440, w: 280, h: 240, color: "#2e2414" },
+      { name: "Reactor", x: 820, y: 120, w: 280, h: 240, color: "#2e1620" },
+      { name: "Navigation", x: 820, y: 440, w: 280, h: 240, color: "#17253e" }
     ];
 
-    const FINAL_ENDING = {
-      title: "YOU ESCAPED!",
-      story: "Tulis ending ceritamu di sini.\nKamu berhasil melewati semua level Ronola Backrooms."
-    };
+    let player, crew, tasks, bodies, state, impostorCooldown;
 
-    const canvas = document.getElementById("view");
-    const ctx = canvas.getContext("2d");
-    const overlay = document.getElementById("overlay");
-    const ovTitle = document.getElementById("ovTitle");
-    const ovDesc = document.getElementById("ovDesc");
-    const ovBtn = document.getElementById("ovBtn");
+    function resetGame() {
+      player = { name: "You", color: "#38bdf8", x: 600, y: 400, speed: 220, alive: true, impostor: false };
+      crew = [
+        { name: "Red", color: "#ef4444", x: 240, y: 240, speed: 125, alive: true, impostor: false, tx: 600, ty: 400 },
+        { name: "Lime", color: "#22c55e", x: 960, y: 240, speed: 125, alive: true, impostor: false, tx: 600, ty: 400 },
+        { name: "Yellow", color: "#facc15", x: 240, y: 560, speed: 125, alive: true, impostor: false, tx: 600, ty: 400 },
+        { name: "Purple", color: "#a855f7", x: 960, y: 560, speed: 125, alive: true, impostor: false, tx: 600, ty: 400 }
+      ];
+      // 1 random AI impostor
+      crew[Math.floor(Math.random() * crew.length)].impostor = true;
 
-    const input = { up: false, down: false, left: false, right: false, sprint: false };
-    let lightOn = true;
-    let levelIndex = 0;
-    let paused = true;
-    let player, entity, keys, flicker, mode = "intro";
-
-    function currentLevel() { return LEVELS[levelIndex]; }
-
-    function showOverlay(title, desc, btnText, nextMode) {
-      mode = nextMode;
-      paused = true;
-      ovTitle.textContent = title;
-      ovDesc.textContent = desc;
-      ovBtn.textContent = btnText;
-      overlay.classList.add("show");
+      tasks = [
+        { name: "Scan MedBay", x: 200, y: 200, done: false },
+        { name: "Fix Wiring", x: 200, y: 600, done: false },
+        { name: "Start Reactor", x: 1000, y: 200, done: false },
+        { name: "Chart Course", x: 1000, y: 600, done: false }
+      ];
+      bodies = [];
+      impostorCooldown = 4;
+      state = "play";
+      voteOverlay.classList.remove("show");
+      endOverlay.classList.remove("show");
+      updateHud();
     }
-
-    function loadLevel(idx, showStory = true) {
-      levelIndex = idx;
-      const lvl = currentLevel();
-      player = { x: 1.5, y: 1.5, angle: 0, stamina: 100 };
-      const map = lvl.map;
-      entity = { x: map[0].length - 1.5, y: map.length - 1.5, speed: lvl.entitySpeed };
-      keys = lvl.keys.map(k => ({ x: k.x, y: k.y, taken: false }));
-      flicker = 1;
-      document.getElementById("lvlHud").textContent = lvl.title;
-      if (showStory) showOverlay(lvl.title, lvl.story, "Enter Level", "intro");
-      else { paused = false; overlay.classList.remove("show"); }
-    }
-
-    ovBtn.addEventListener("click", () => {
-      if (mode === "intro") {
-        paused = false;
-        overlay.classList.remove("show");
-      } else if (mode === "caught") {
-        loadLevel(levelIndex, false);
-      } else if (mode === "ending") {
-        loadLevel(0, true);
-      }
-    });
 
     function resize() {
       canvas.width = Math.max(1, window.innerWidth);
@@ -228,31 +135,15 @@
     window.addEventListener("resize", resize);
     resize();
 
-    function isWall(x, y) {
-      const map = currentLevel().map;
-      const mx = Math.floor(x), my = Math.floor(y);
-      if (my < 0 || my >= map.length || mx < 0 || mx >= map[0].length) return true;
-      const t = map[my][mx];
-      if (t === "1") return true;
-      if (t === "2") return keys.some(k => !k.taken);
-      return false;
-    }
-
-    function bindHold(el, prop) {
-      const on = e => { e.preventDefault(); input[prop] = true; };
-      const off = e => { e.preventDefault(); input[prop] = false; };
+    function bindHold(el, dir) {
+      const on = e => { e.preventDefault(); input[dir] = true; };
+      const off = e => { e.preventDefault(); input[dir] = false; };
       el.addEventListener("pointerdown", on);
       el.addEventListener("pointerup", off);
       el.addEventListener("pointercancel", off);
       el.addEventListener("pointerleave", off);
     }
-
-    document.querySelectorAll("[data-key]").forEach(btn => bindHold(btn, btn.dataset.key));
-    bindHold(document.getElementById("sprintBtn"), "sprint");
-    document.getElementById("lightBtn").addEventListener("click", () => {
-      lightOn = !lightOn;
-      document.getElementById("lightBtn").textContent = "LIGHT: " + (lightOn ? "ON" : "OFF");
-    });
+    document.querySelectorAll("[data-dir]").forEach(b => bindHold(b, b.dataset.dir));
 
     window.addEventListener("keydown", e => {
       const k = e.key.toLowerCase();
@@ -260,8 +151,8 @@
       if (k === "s" || e.key === "ArrowDown") input.down = true;
       if (k === "a" || e.key === "ArrowLeft") input.left = true;
       if (k === "d" || e.key === "ArrowRight") input.right = true;
-      if (k === "shift") input.sprint = true;
-      if (k === "f") { lightOn = !lightOn; document.getElementById("lightBtn").textContent = "LIGHT: " + (lightOn ? "ON" : "OFF"); }
+      if (k === "e") doTask();
+      if (k === "r") openMeeting();
     });
     window.addEventListener("keyup", e => {
       const k = e.key.toLowerCase();
@@ -269,156 +160,211 @@
       if (k === "s" || e.key === "ArrowDown") input.down = false;
       if (k === "a" || e.key === "ArrowLeft") input.left = false;
       if (k === "d" || e.key === "ArrowRight") input.right = false;
-      if (k === "shift") input.sprint = false;
     });
 
-    function update(dt) {
-      if (paused) return;
-      const lvl = currentLevel();
-      const rotSpeed = 2.4;
-      if (input.left) player.angle -= rotSpeed * dt;
-      if (input.right) player.angle += rotSpeed * dt;
+    function nearTask() {
+      return tasks.find(t => !t.done && Math.hypot(t.x - player.x, t.y - player.y) < 55);
+    }
+    function nearBody() {
+      return bodies.find(b => Math.hypot(b.x - player.x, b.y - player.y) < 75);
+    }
 
-      const moving = input.up || input.down;
-      const canSprint = input.sprint && moving && player.stamina > 2;
-      const speed = canSprint ? 3.5 : 2.1;
-      if (canSprint) player.stamina = Math.max(0, player.stamina - 34 * dt);
-      else player.stamina = Math.min(100, player.stamina + 18 * dt);
+    function doTask() {
+      if (state !== "play") return;
+      const t = nearTask();
+      if (!t) return;
+      t.done = true;
+      updateHud();
+      if (tasks.every(x => x.done)) endGame("VICTORY", "Semua task selesai! Kamu berhasil menyelamatkan stasiun.");
+    }
 
-      const dir = (input.up ? 1 : 0) - (input.down ? 1 : 0);
-      if (dir !== 0) {
-        const nx = player.x + Math.cos(player.angle) * dir * speed * dt;
-        const ny = player.y + Math.sin(player.angle) * dir * speed * dt;
-        if (!isWall(nx, player.y)) player.x = nx;
-        if (!isWall(player.x, ny)) player.y = ny;
-      }
-
-      keys.forEach(k => {
-        if (!k.taken && Math.hypot(k.x - player.x, k.y - player.y) < 0.65) k.taken = true;
+    function openMeeting() {
+      if (state !== "play" || !nearBody()) return;
+      state = "vote";
+      const grid = document.getElementById("voteGrid");
+      grid.innerHTML = "";
+      crew.filter(c => c.alive).forEach(c => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "vote-btn";
+        btn.innerHTML = `<span class="dot" style="background:${c.color}"></span>${c.name}`;
+        btn.onclick = () => resolveVote(c);
+        grid.appendChild(btn);
       });
+      voteOverlay.classList.add("show");
+    }
 
-      const mx = Math.floor(player.x), my = Math.floor(player.y);
-      if (lvl.map[my]?.[mx] === "2" && keys.every(k => k.taken)) {
-        if (levelIndex + 1 < LEVELS.length) return loadLevel(levelIndex + 1, true);
-        return showOverlay(FINAL_ENDING.title, FINAL_ENDING.story, "Play Again", "ending");
+    function resolveVote(target) {
+      voteOverlay.classList.remove("show");
+      bodies = [];
+      if (target) {
+        target.alive = false;
+        if (target.impostor) return endGame("VICTORY", `${target.name} ternyata Impostor! Kamu menang.`);
+      }
+      if (!crew.some(c => c.alive && c.impostor)) {
+        return endGame("VICTORY", "Tidak ada Impostor tersisa!");
+      }
+      state = "play";
+      impostorCooldown = 4;
+    }
+
+    function endGame(title, desc) {
+      state = "end";
+      document.getElementById("endTitle").textContent = title;
+      document.getElementById("endTitle").style.color = title === "VICTORY" ? "#22c55e" : "#ef4444";
+      document.getElementById("endDesc").textContent = desc;
+      endOverlay.classList.add("show");
+    }
+
+    useBtn.addEventListener("click", doTask);
+    reportBtn.addEventListener("click", openMeeting);
+    document.getElementById("skipBtn").addEventListener("click", () => resolveVote(null));
+    document.getElementById("restartBtn").addEventListener("click", resetGame);
+
+    function updateHud() {
+      const done = tasks.filter(t => t.done).length;
+      document.getElementById("taskText").textContent = `${done} / ${tasks.length}`;
+      document.getElementById("taskBar").style.width = `${(done / tasks.length) * 100}%`;
+    }
+
+    function update(dt) {
+      if (state !== "play") return;
+
+      let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      let my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+      if (mx || my) {
+        const len = Math.hypot(mx, my);
+        player.x = Math.max(60, Math.min(WORLD_W - 60, player.x + (mx / len) * player.speed * dt));
+        player.y = Math.max(60, Math.min(WORLD_H - 60, player.y + (my / len) * player.speed * dt));
       }
 
-      const dx = player.x - entity.x, dy = player.y - entity.y;
-      let dist = Math.hypot(dx, dy);
-      if (dist > 0.01) {
-        const chaseSpeed = entity.speed + (lightOn ? 0.25 : -0.2);
-        const ex = entity.x + (dx / dist) * chaseSpeed * dt;
-        const ey = entity.y + (dy / dist) * chaseSpeed * dt;
-        if (!isWall(ex, entity.y)) entity.x = ex;
-        if (!isWall(entity.x, ey)) entity.y = ey;
-        dist = Math.hypot(player.x - entity.x, player.y - entity.y);
-      }
+      const room = ROOMS.find(r => player.x >= r.x && player.x <= r.x + r.w && player.y >= r.y && player.y <= r.y + r.h);
+      document.getElementById("roomText").textContent = room ? room.name : "Hallway";
 
-      if (dist < 0.55) {
-        return showOverlay("CAUGHT", `Kamu tertangkap di ${lvl.title}.`, "Retry Level", "caught");
-      }
+      useBtn.disabled = !nearTask();
+      reportBtn.disabled = !nearBody();
 
-      flicker = Math.random() < 0.04 ? 0.55 : Math.min(1, flicker + dt * 4);
-      document.getElementById("keysHud").textContent = `${keys.filter(k => k.taken).length} / ${keys.length}`;
-      document.getElementById("stamHud").textContent = `${Math.round(player.stamina)}%`;
-      document.getElementById("distHud").textContent = dist < 4 ? "NEAR!" : `${dist.toFixed(1)}m`;
+      impostorCooldown = Math.max(0, impostorCooldown - dt);
+
+      crew.forEach(c => {
+        if (!c.alive) return;
+        const dx = c.tx - c.x, dy = c.ty - c.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 15 || Math.random() < 0.005) {
+          c.tx = 120 + Math.random() * (WORLD_W - 240);
+          c.ty = 120 + Math.random() * (WORLD_H - 240);
+        } else {
+          c.x += (dx / dist) * c.speed * dt;
+          c.y += (dy / dist) * c.speed * dt;
+        }
+
+        if (c.impostor && impostorCooldown <= 0) {
+          // Check kill player
+          if (Math.hypot(c.x - player.x, c.y - player.y) < 38) {
+            return endGame("DEFEAT", `${c.name} adalah Impostor dan menangkapmu!`);
+          }
+          // Check kill other crew
+          const victim = crew.find(o => o.alive && !o.impostor && Math.hypot(o.x - c.x, o.y - c.y) < 36);
+          if (victim) {
+            victim.alive = false;
+            bodies.push({ name: victim.name, color: victim.color, x: victim.x, y: victim.y });
+            impostorCooldown = 7;
+          }
+        }
+      });
+    }
+
+    function drawCrewmate(x, y, color, name) {
+      ctx.save();
+      ctx.translate(x, y);
+      // Backpack
+      ctx.fillStyle = color;
+      ctx.fillRect(-18, -8, 8, 18);
+      // Body
+      ctx.beginPath();
+      ctx.roundRect(-12, -16, 24, 30, 10);
+      ctx.fill();
+      ctx.strokeStyle = "#020617";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Visor
+      ctx.fillStyle = "#bae6fd";
+      ctx.beginPath();
+      ctx.roundRect(0, -11, 13, 9, 4);
+      ctx.fill();
+      // Name
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 12px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText(name, 0, -24);
+      ctx.restore();
     }
 
     function render() {
       const w = canvas.width, h = canvas.height;
-      const lvl = currentLevel();
-      const map = lvl.map;
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 0, w, h);
 
-      ctx.fillStyle = lvl.ceilColor;
-      ctx.fillRect(0, 0, w, h / 2);
-      ctx.fillStyle = lvl.floorColor;
-      ctx.fillRect(0, h / 2, w, h / 2);
+      ctx.save();
+      ctx.translate(w / 2 - player.x, h / 2 - player.y);
 
-      const fov = Math.PI / 3;
-      const rays = Math.min(240, Math.max(1, Math.floor(w / 3)));
-      const depth = new Array(rays);
-      const [wr, wg, wb] = lvl.wallColor;
-
-      for (let i = 0; i < rays; i++) {
-        const rayAngle = player.angle - fov / 2 + (i / rays) * fov;
-        let dist = 0, hit = "0";
-        while (dist < 14) {
-          dist += 0.05;
-          const mx = Math.floor(player.x + Math.cos(rayAngle) * dist);
-          const my = Math.floor(player.y + Math.sin(rayAngle) * dist);
-          const t = map[my]?.[mx] || "1";
-          if (t === "1" || t === "2") { hit = t; break; }
-        }
-        const corr = Math.max(0.15, dist * Math.cos(rayAngle - player.angle));
-        depth[i] = corr;
-        const wallH = Math.min(h * 1.4, h / corr);
-        const bright = Math.max(0.12, (1 - corr / 12) * (lightOn ? 1 : 0.35) * flicker);
-        if (hit === "2") {
-          ctx.fillStyle = keys.every(k => k.taken) ? `rgb(34,${Math.round(197*bright)},94)` : `rgb(${Math.round(220*bright)},38,38)`;
-        } else {
-          ctx.fillStyle = `rgb(${Math.round(wr*bright)},${Math.round(wg*bright)},${Math.round(wb*bright)})`;
-        }
-        ctx.fillRect((i / rays) * w, (h - wallH) / 2, w / rays + 1, wallH);
-      }
-
-      const sprites = [
-        ...keys.filter(k => !k.taken).map(k => ({ x: k.x, y: k.y, color: "#38bdf8", size: 0.35 })),
-        { x: entity.x, y: entity.y, color: lvl.entityColor, size: 0.65 }
-      ].sort((a, b) => Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y));
-
-      sprites.forEach(s => {
-        const dx = s.x - player.x, dy = s.y - player.y;
-        const dist = Math.hypot(dx, dy);
-        let angle = Math.atan2(dy, dx) - player.angle;
-        while (angle > Math.PI) angle -= Math.PI * 2;
-        while (angle < -Math.PI) angle += Math.PI * 2;
-        if (Math.abs(angle) < fov * 0.6 && dist > 0.2) {
-          const sx = (0.5 + angle / fov) * w;
-          const sh = (h / dist) * s.size;
-          const idx = Math.min(rays - 1, Math.max(0, Math.floor((sx / w) * rays)));
-          if (dist < depth[idx]) {
-            ctx.fillStyle = s.color;
-            ctx.fillRect(sx - sh / 2, h / 2 - sh / 2, sh, sh);
-          }
-        }
+      // Floor grid
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(40, 40, WORLD_W - 80, WORLD_H - 80);
+      ROOMS.forEach(r => {
+        ctx.fillStyle = r.color;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+        ctx.fillStyle = "rgba(248,250,252,0.25)";
+        ctx.font = "bold 20px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(r.name, r.x + r.w / 2, r.y + r.h / 2);
       });
 
-      const scale = 7;
-      ctx.globalAlpha = 0.78;
-      for (let y = 0; y < map.length; y++) {
-        for (let x = 0; x < map[y].length; x++) {
-          ctx.fillStyle = map[y][x] === "1" ? `rgb(${wr},${wg},${wb})` : map[y][x] === "2" ? "#22c55e" : "#18181b";
-          ctx.fillRect(w - map[y].length * scale - 12 + x * scale, 66 + y * scale, scale - 1, scale - 1);
-        }
-      }
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(w - map[0].length * scale - 12 + player.x * scale - 2, 66 + player.y * scale - 2, 4, 4);
-      ctx.fillStyle = lvl.entityColor;
-      ctx.fillRect(w - map[0].length * scale - 12 + entity.x * scale - 2, 66 + entity.y * scale - 2, 4, 4);
-      ctx.globalAlpha = 1;
+      // Tasks
+      tasks.forEach(t => {
+        ctx.fillStyle = t.done ? "#22c55e" : "#facc15";
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "11px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(t.done ? "DONE" : t.name, t.x, t.y + 26);
+      });
+
+      // Dead bodies
+      bodies.forEach(b => {
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y, 16, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(b.x + 10, b.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Crewmates & player
+      crew.filter(c => c.alive).forEach(c => drawCrewmate(c.x, c.y, c.color, c.name));
+      drawCrewmate(player.x, player.y, player.color, player.name);
+
+      ctx.restore();
     }
 
     let last = performance.now();
     function loop(now) {
-      try {
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        update(dt);
-        render();
-      } catch (err) {
-        showErr(err);
-        return;
-      }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      update(dt);
+      render();
       requestAnimationFrame(loop);
     }
 
-    try {
-      loadLevel(0, true);
-      requestAnimationFrame(loop);
-    } catch (err) {
-      showErr(err);
-    }
+    resetGame();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
- 
