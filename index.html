@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Ronola Backrooms — Custom Story</titl
+  <title>Ronola Backrooms — Custom Story</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
     body { margin: 0; background: #09090b; color: #fef08a; font-family: system-ui, sans-serif; overflow: hidden; }
@@ -35,10 +35,16 @@
     .overlay.show { display: flex; }
     .overlay h1 { margin: 0; font-size: 1.9rem; color: #facc15; }
     .overlay p { margin: 0; max-width: 480px; color: #e4e4e7; line-height: 1.5; white-space: pre-line; }
+    #errBox {
+      position: fixed; inset: 16px; background: #450a0a; color: #fecaca;
+      border: 1px solid #f87171; border-radius: 12px; padding: 14px;
+      font-family: monospace; font-size: 0.85rem; display: none; z-index: 50; white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
   <canvas id="view"></canvas>
+  <div id="errBox"></div>
 
   <div class="hud">
     <div class="box">
@@ -52,33 +58,37 @@
   <div class="controls">
     <div class="pad">
       <div></div>
-      <button data-key="up">▲</button>
+      <button type="button" data-key="up">▲</button>
       <div></div>
-      <button data-key="left">◀</button>
-      <button data-key="down">▼</button>
-      <button data-key="right">▶</button>
+      <button type="button" data-key="left">◀</button>
+      <button type="button" data-key="down">▼</button>
+      <button type="button" data-key="right">▶</button>
     </div>
     <div class="actions">
-      <button id="sprintBtn">SPRINT</button>
-      <button id="lightBtn">LIGHT: ON</button>
+      <button type="button" id="sprintBtn">SPRINT</button>
+      <button type="button" id="lightBtn">LIGHT: ON</button>
     </div>
   </div>
 
   <div class="overlay show" id="overlay">
     <h1 id="ovTitle">Level 0</h1>
     <p id="ovDesc">Loading story...</p>
-    <button id="ovBtn">Enter Level</button>
+    <button type="button" id="ovBtn">Enter Level</button>
   </div>
 
   <script>
-    // =====================================================
-    // EDIT CERITA & LEVEL DI SINI (tambah sebanyak yang kamu mau)
-    // =====================================================
+    const errBox = document.getElementById("errBox");
+    function showErr(err) {
+      errBox.style.display = "block";
+      errBox.textContent = "JS Error:\n" + (err && err.stack ? err.stack : String(err));
+    }
+    window.addEventListener("error", e => showErr(e.error || e.message));
+
     const LEVELS = [
       {
         title: "Level 0 — The Lobby",
         story: "Tulis cerita awalmu di sini.\nCari 3 kunci biru untuk membuka pintu keluar.",
-        wallColor: [234, 179, 8],      // Kuning khas Level 0
+        wallColor: [234, 179, 8],
         ceilColor: "#3f3a18",
         floorColor: "#292511",
         entityColor: "#ef4444",
@@ -107,7 +117,7 @@
       {
         title: "Level 1 — Habitable Zone",
         story: "Tulis cerita Level 1 buatanmu di sini.\nLorong lebih gelap, dan entity sedikit lebih cepat.",
-        wallColor: [148, 163, 184],    // Abu-abu beton
+        wallColor: [148, 163, 184],
         ceilColor: "#1e293b",
         floorColor: "#0f172a",
         entityColor: "#f97316",
@@ -134,7 +144,7 @@
       {
         title: "Final Level — The Exit",
         story: "Tulis cerita level terakhir buatanmu di sini.\nIni kesempatan terakhir untuk keluar.",
-        wallColor: [190, 24, 93],      // Merah gelap / klimaks
+        wallColor: [190, 24, 93],
         ceilColor: "#311020",
         floorColor: "#1a0a12",
         entityColor: "#ffffff",
@@ -211,7 +221,10 @@
       }
     });
 
-    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    function resize() {
+      canvas.width = Math.max(1, window.innerWidth);
+      canvas.height = Math.max(1, window.innerHeight);
+    }
     window.addEventListener("resize", resize);
     resize();
 
@@ -291,16 +304,17 @@
       }
 
       const dx = player.x - entity.x, dy = player.y - entity.y;
-      const dist = Math.hypot(dx, dy);
+      let dist = Math.hypot(dx, dy);
       if (dist > 0.01) {
         const chaseSpeed = entity.speed + (lightOn ? 0.25 : -0.2);
         const ex = entity.x + (dx / dist) * chaseSpeed * dt;
         const ey = entity.y + (dy / dist) * chaseSpeed * dt;
         if (!isWall(ex, entity.y)) entity.x = ex;
         if (!isWall(entity.x, ey)) entity.y = ey;
+        dist = Math.hypot(player.x - entity.x, player.y - entity.y);
       }
 
-      if (Math.hypot(player.x - entity.x, player.y - entity.y) < 0.55) {
+      if (dist < 0.55) {
         return showOverlay("CAUGHT", `Kamu tertangkap di ${lvl.title}.`, "Retry Level", "caught");
       }
 
@@ -321,7 +335,7 @@
       ctx.fillRect(0, h / 2, w, h / 2);
 
       const fov = Math.PI / 3;
-      const rays = Math.min(240, Math.floor(w / 3));
+      const rays = Math.min(240, Math.max(1, Math.floor(w / 3)));
       const depth = new Array(rays);
       const [wr, wg, wb] = lvl.wallColor;
 
@@ -335,9 +349,9 @@
           const t = map[my]?.[mx] || "1";
           if (t === "1" || t === "2") { hit = t; break; }
         }
-        const corr = dist * Math.cos(rayAngle - player.angle);
+        const corr = Math.max(0.15, dist * Math.cos(rayAngle - player.angle));
         depth[i] = corr;
-        const wallH = Math.min(h * 1.4, h / Math.max(0.15, corr));
+        const wallH = Math.min(h * 1.4, h / corr);
         const bright = Math.max(0.12, (1 - corr / 12) * (lightOn ? 1 : 0.35) * flicker);
         if (hit === "2") {
           ctx.fillStyle = keys.every(k => k.taken) ? `rgb(34,${Math.round(197*bright)},94)` : `rgb(${Math.round(220*bright)},38,38)`;
@@ -361,8 +375,8 @@
         if (Math.abs(angle) < fov * 0.6 && dist > 0.2) {
           const sx = (0.5 + angle / fov) * w;
           const sh = (h / dist) * s.size;
-          const idx = Math.floor((sx / w) * rays);
-          if (depth[idx] && dist < depth[idx]) {
+          const idx = Math.min(rays - 1, Math.max(0, Math.floor((sx / w) * rays)));
+          if (dist < depth[idx]) {
             ctx.fillStyle = s.color;
             ctx.fillRect(sx - sh / 2, h / 2 - sh / 2, sh, sh);
           }
@@ -386,15 +400,25 @@
 
     let last = performance.now();
     function loop(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      update(dt);
-      render();
+      try {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        update(dt);
+        render();
+      } catch (err) {
+        showErr(err);
+        return;
+      }
       requestAnimationFrame(loop);
     }
 
-    loadLevel(0, true);
-    requestAnimationFrame(loop);
+    try {
+      loadLevel(0, true);
+      requestAnimationFrame(loop);
+    } catch (err) {
+      showErr(err);
+    }
   </script>
 </body>
 </html>
+ 
